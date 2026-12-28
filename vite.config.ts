@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { languages, type Language } from './src/config';
@@ -26,11 +27,39 @@ function localizedPages(): Plugin {
   };
 }
 
+/** Guarda lo que dibuja pruebas/reserva.html. Solo en desarrollo, solo desde este equipo y solo con estos nombres. */
+function reserveImages(): Plugin {
+  return {
+    name: 'imagenes-de-reserva',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__reserva', (request, response) => {
+        const file = (request.url ?? '').slice(1);
+        const local = /^(::1|(::ffff:)?127\.0\.0\.1)$/.test(request.socket.remoteAddress ?? '');
+        const known = file === 'reserva.json' || /^((es|fr|en)\/)?[1-8]-(ancha|alta)\.webp$/.test(file);
+        if (request.method !== 'POST' || !local || !known) {
+          response.statusCode = 403;
+          response.end('No permitido');
+          return;
+        }
+        const chunks: Buffer[] = [];
+        request.on('data', (chunk: Buffer) => chunks.push(chunk));
+        request.on('end', () => {
+          const target = file === 'reserva.json' ? path.join(root, 'src/page/reserva.json') : path.join(root, 'public/reserva', file);
+          fs.mkdirSync(path.dirname(target), { recursive: true });
+          fs.writeFileSync(target, Buffer.concat(chunks));
+          response.end();
+        });
+      });
+    },
+  };
+}
+
 export default defineConfig({
   root,
   // Si la landing se publica en una subcarpeta: BASE=/carpeta/ npm run build
   base: process.env.BASE ?? '/',
-  plugins: [localizedPages()],
+  plugins: [localizedPages(), reserveImages()],
   // Se piden después del primer pintado: así el servidor de desarrollo no recarga la página al encontrarlos.
   optimizeDeps: { include: ['gsap', 'gsap/ScrollTrigger', 'three', 'three/addons/loaders/GLTFLoader.js', 'three/addons/libs/meshopt_decoder.module.js'] },
   build: {

@@ -1,9 +1,11 @@
 // Escribe el HTML completo de cada idioma. Se ejecuta al compilar, no en el navegador.
 import fs from 'node:fs';
 import path from 'node:path';
-import { intro, languages, links, site, type Language, type LinkKey } from '../config';
+import { intro, languageNames, languages, links, site, type Language, type LinkKey } from '../config';
 import { READING } from '../sections/reading';
 import widths from './manrope-700.json';
+import { FLAT, SLOW_KEY, STILL } from './modes';
+import reserves from './reserva.json';
 
 export type SectionKey = 'home' | 'open' | 'profile' | 'cv' | 'matches' | 'jobFitness' | 'jobMarket' | 'end';
 
@@ -77,6 +79,13 @@ function logo(root: string): string {
   return `<svg class="logo" viewBox="0 0 273.5 69.3" aria-hidden="true" focusable="false"><g class="logo-simbolo">${symbol}</g><g class="logo-texto">${word}</g><g class="logo-lema">${motto}</g></svg>`;
 }
 
+/** Imagen fija de una sección para cuando no hay escena 3D. Las que llevan texto existen en cada idioma. */
+function reserve(section: number, tool: boolean, language: Language, base: string): string {
+  const [x, y, w, ratio] = (reserves as unknown as Record<string, number[]>)[section];
+  const file = (kind: string) => `${base}reserva/${tool ? `${language}/` : ''}${section}-${kind}.webp`;
+  return `--ancha:url(${file('ancha')});--alta:url(${file('alta')});--ix:${x};--iy:${y};--iw:${w};--ir:${ratio}`;
+}
+
 export function renderPage(root: string, language: Language, base: string): string {
   const t = JSON.parse(fs.readFileSync(path.join(root, `src/i18n/${language}.json`), 'utf8')) as Strings;
   const href = (key: LinkKey) => escape(links[key](language));
@@ -89,8 +98,8 @@ export function renderPage(root: string, language: Language, base: string): stri
     const tag = i === 0 ? 'h1' : 'h2';
     // Los títulos que van detrás del objeto separan sus dos líneas para colocarlas arriba y abajo.
     const heading = s.behind
-      ? `<${tag} class="titulo"><span class="titulo-a">${escape(title[0][0])}</span> <span class="titulo-b">${escape(title[0][1])}</span></${tag}>`
-      : `<${tag} class="titulo">${html}</${tag}>`;
+      ? `<${tag} class="titulo" tabindex="-1"><span class="titulo-a">${escape(title[0][0])}</span> <span class="titulo-b">${escape(title[0][1])}</span></${tag}>`
+      : `<${tag} class="titulo" tabindex="-1">${html}</${tag}>`;
     const paragraph = `<p class="texto">${escape(text)}</p>`;
     const action = s.key === 'home' || s.key === 'end' ? cta() : '';
     const footer =
@@ -103,14 +112,14 @@ export function renderPage(root: string, language: Language, base: string): stri
     const link = s.tool ? ` data-enlace="${href(s.key as LinkKey)}"` : '';
     // El ancla queda donde se lee la sección, no donde empieza su transición.
     const anchor = `<span class="ancla" id="${s.id}" tabindex="-1" style="--lectura:${READING[i]}"></span>`;
-    return `<section class="seccion${i === 0 ? ' activa' : ''}" data-id="${s.id}" data-seccion="${i + 1}"${link} style="${style}">${anchor}${layers}</section>`;
+    return `<section class="seccion${i === 0 ? ' activa' : ''}" data-id="${s.id}" data-seccion="${i + 1}"${link} style="${style};${reserve(i + 1, !!s.tool, language, base)}">${anchor}${layers}</section>`;
   });
 
   const alternates = languages.map((l) => `<link rel="alternate" hreflang="${l}" href="${site}${base}${l}/">`).join('');
   const switcher = languages
     .map(
       (l) =>
-        `<a href="${base}${l}/" hreflang="${l}" lang="${l}"${l === language ? ' aria-current="page"' : ''} data-idioma="${l}">${l.toUpperCase()}</a>`,
+        `<a href="${base}${l}/" hreflang="${l}" lang="${l}" aria-label="${l.toUpperCase()}, ${languageNames[l]}"${l === language ? ' aria-current="page"' : ''} data-idioma="${l}">${l.toUpperCase()}</a>`,
     )
     .join('');
   const index = tools
@@ -120,8 +129,8 @@ export function renderPage(root: string, language: Language, base: string): stri
     })
     .join('');
 
-  // Antes de pintar: decide si toca el video, para que nada parpadee.
-  const early = `(function(d){d.classList.add('js');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('animado');try{if(${intro.enabled}&&!location.hash&&!localStorage.getItem('serengpt-intro'))d.classList.add('con-intro')}catch(e){}})(document.documentElement)`;
+  // Antes de pintar: decide el modo y si toca el video, para que nada parpadee. main.ts repite la elección.
+  const early = `(function(d,m){if(m('${FLAT}').matches)return;d.classList.add('js');var s=0;try{s=sessionStorage.getItem('${SLOW_KEY}')}catch(e){}if(s||!window.WebGL2RenderingContext){d.classList.add('sin-escena');return}if(m('${STILL}').matches)return;d.classList.add('animado');try{if(${intro.enabled}&&!location.hash&&!(navigator.connection&&navigator.connection.saveData)&&!localStorage.getItem('serengpt-intro'))d.classList.add('con-intro')}catch(e){}})(document.documentElement,matchMedia)`;
 
   return `<!doctype html>
 <html lang="${language}">

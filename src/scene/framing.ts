@@ -1,17 +1,11 @@
 // Encuadres y viajes de cámara. En horizontal parte de las cámaras de sections.ts; en vertical busca
 // la distancia para que el objeto llene el hueco que deja el texto, sin cambiar el punto de vista.
 import { MathUtils, Mesh, PerspectiveCamera, Vector2, Vector3, type Object3D } from 'three';
+import type { Area } from '../page/area';
 import type { Vec3 } from './spec';
 
 const { degToRad, lerp, radToDeg } = MathUtils;
 const WIDE = 16 / 9;
-
-export interface Area {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
 
 /** Posición, punto de mira, campo vertical y desplazamiento de la imagen en fracciones de pantalla. */
 export interface Shot {

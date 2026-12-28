@@ -14,13 +14,16 @@ html {
 }
 
 body {
-  --margen: clamp(1.25rem, 4.5vw, 6rem);
+  /* En un teléfono apaisado, la muesca de la pantalla no tapa nada. */
+  --margen: max(clamp(1.25rem, 4.5vw, 6rem), calc(env(safe-area-inset-left) + 0.75rem));
+  --borde: env(safe-area-inset-right);
   --cabecera: 5.5rem;
-  --indice: 3.5rem;
+  --indice: calc(3.5rem + var(--borde));
   background: var(--surface-warm);
   color: var(--color-ink);
   font: 500 1.125rem/1.45 Manrope, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;
 }
 
@@ -166,7 +169,6 @@ a {
   position: absolute;
   top: 0;
   left: 0;
-  outline: none;
 }
 
 /* Los textos están fijos: el navegador no debe usarlos para recordar por dónde iba la página. */
@@ -272,11 +274,10 @@ a {
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.045em;
-  white-space: nowrap;
 }
 
 .texto {
-  max-width: 17.5em;
+  max-width: min(17.5em, var(--ancho));
   font-size: clamp(1.125rem, 1.5vw, 1.5rem);
   text-wrap: balance;
 }
@@ -291,6 +292,8 @@ a {
   padding: 0.7rem 1.35rem;
   background: var(--primary-700);
   color: var(--surface);
+  /* No se ve, salvo con los colores de alto contraste del sistema: ahí dibuja el botón. */
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   font-size: 1rem;
   font-weight: 700;
@@ -300,8 +303,10 @@ a {
   transition: background-color 0.15s;
 }
 
-.boton:hover {
-  background: var(--primary-800);
+@media (hover: hover) {
+  .boton:hover {
+    background: var(--primary-800);
+  }
 }
 
 .boton:active {
@@ -314,12 +319,16 @@ a {
 
 .pie {
   position: absolute;
-  bottom: 1.75rem;
+  bottom: 1.375rem;
   left: var(--margen);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
+  gap: 0 1.5rem;
   font-size: 0.9375rem;
+}
+
+.pie > * {
+  padding-block: 0.375rem;
 }
 
 .pie a {
@@ -397,6 +406,7 @@ a {
 }
 
 [data-seccion='4'] .bloque {
+  right: calc(var(--indice) + 1rem);
   left: 52.5vw;
 }
 
@@ -412,7 +422,7 @@ a {
 }
 
 [data-seccion='5'] .texto {
-  max-width: 24em;
+  max-width: min(24em, var(--ancho));
 }
 
 /* 6. El nombre de la herramienta ocupa todo el ancho, por detrás del portfolio. */
@@ -475,7 +485,7 @@ a {
   align-items: center;
   justify-content: space-between;
   height: var(--cabecera);
-  padding-inline: var(--margen) 1.5rem;
+  padding-inline: var(--margen) max(1.5rem, calc(var(--borde) + 0.5rem));
   pointer-events: none;
 }
 
@@ -537,6 +547,17 @@ a {
   display: flex;
 }
 
+/* El dedo acierta aunque no caiga justo sobre el texto: el área llega a 44 px de alto. */
+.pildora a {
+  position: relative;
+}
+
+.pildora a::after {
+  content: '';
+  position: absolute;
+  inset: -0.375rem 0;
+}
+
 .idiomas a {
   min-width: 2.375rem;
   padding: 0.55rem 0.25rem;
@@ -549,8 +570,10 @@ a {
   text-decoration: none;
 }
 
-.idiomas a:hover {
-  color: var(--color-ink);
+@media (hover: hover) {
+  .idiomas a:hover {
+    color: var(--color-ink);
+  }
 }
 
 .idiomas a[aria-current] {
@@ -581,8 +604,9 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: calc(2.75rem + var(--borde));
+  height: var(--ficha, 2.75rem);
+  padding-right: var(--borde);
   color: var(--texto);
   font-size: 1.1875rem;
   font-weight: 700;
@@ -603,12 +627,14 @@ a {
   transition: background-color 0.35s;
 }
 
-.indice a:hover {
-  width: 3.125rem;
+@media (hover: hover) {
+  .indice a:hover {
+    width: calc(3.125rem + var(--borde));
+  }
 }
 
 .indice a[aria-current] {
-  width: 3.5rem;
+  width: calc(3.5rem + var(--borde));
   color: var(--fondo);
 }
 
@@ -632,9 +658,14 @@ a {
   transition: opacity 0.15s;
 }
 
-.indice a:hover .indice-nombre,
 .indice a:focus-visible .indice-nombre {
   opacity: 1;
+}
+
+@media (hover: hover) {
+  .indice a:hover .indice-nombre {
+    opacity: 1;
+  }
 }
 
 /* --- Foco y accesos ----------------------------------------------------------- */
@@ -642,6 +673,16 @@ a {
 :focus-visible {
   outline: 3px solid var(--texto);
   outline-offset: 3px;
+}
+
+/* Reciben el foco al saltar a una sección, no al recorrer la página con el tabulador. */
+:is(.ancla, .titulo):focus-visible {
+  outline: none;
+}
+
+/* El índice puede quedar encima de un portfolio claro o del cuero: un borde del color de fondo separa el contorno. */
+.indice a:focus-visible {
+  box-shadow: 0 0 0 8px var(--fondo);
 }
 
 .pildora :focus-visible {
@@ -678,7 +719,7 @@ main:focus {
     --margen: clamp(1.25rem, 5vw, 3.5rem);
     --cabecera: 4.5rem;
     --indice: 0px;
-    --barra: calc(3rem + env(safe-area-inset-bottom));
+    --barra: calc(3.25rem + env(safe-area-inset-bottom));
   }
 
   .solo-alto {
@@ -767,7 +808,7 @@ main:focus {
 
   .pie {
     right: var(--margen);
-    bottom: calc(var(--barra) + 0.75rem);
+    bottom: calc(var(--barra) + 0.375rem);
     justify-content: center;
     font-size: 0.875rem;
   }
@@ -814,7 +855,8 @@ main:focus {
   .indice a,
   .indice a:hover {
     width: 3rem;
-    height: calc(2.5rem + env(safe-area-inset-bottom));
+    height: calc(2.75rem + env(safe-area-inset-bottom));
+    padding-right: 0;
     padding-bottom: env(safe-area-inset-bottom);
     transition: height 0.2s;
   }
@@ -825,7 +867,7 @@ main:focus {
 
   .indice a[aria-current] {
     width: 3rem;
-    height: calc(3rem + env(safe-area-inset-bottom));
+    height: calc(3.25rem + env(safe-area-inset-bottom));
   }
 
   .indice-nombre {
@@ -833,21 +875,40 @@ main:focus {
     bottom: calc(100% + 0.5rem);
   }
 
-  .indice a:hover .indice-nombre {
-    opacity: 0;
+  /* Los nombres de los extremos crecen hacia el centro: no se salen de la pantalla. */
+  .indice li:nth-child(-n + 2) .indice-nombre {
+    left: -1.25rem;
   }
 
-  .indice a:focus-visible .indice-nombre {
-    opacity: 1;
+  .indice li:nth-child(n + 4) .indice-nombre {
+    right: -1.25rem;
+  }
+
+  .indice a:hover:not(:focus-visible) .indice-nombre {
+    opacity: 0;
   }
 }
 
-/* --- Teléfono en horizontal ------------------------------------------------- */
+/* --- Pantallas bajas: teléfono apaisado, o escritorio con zoom ---------------- */
 
-@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+@media (min-aspect-ratio: 1/1) and (max-height: 31.25em) {
   body {
-    --cabecera: 4rem;
+    --cabecera: 3.75rem;
+    --ficha: min(2.5rem, calc((100svh - var(--cabecera)) / 5 - 0.35rem));
     line-height: 1.3;
+  }
+
+  /* Todo se centra en lo que queda debajo de la cabecera. */
+  .indice {
+    top: calc((100svh + var(--cabecera)) / 2);
+  }
+
+  .seccion {
+    --alto: 36svh;
+  }
+
+  .bloque {
+    top: calc((100svh + var(--cabecera)) / 2);
   }
 
   .texto,
@@ -855,35 +916,83 @@ main:focus {
     font-size: 1rem;
   }
 
-  [data-seccion='1'] {
-    --ancho: 60vw;
-    --alto: 50svh;
-  }
-
-  [data-seccion='1'] .bloque {
-    width: calc(100vw - 60vw - var(--margen) - var(--indice) - 2.75rem);
+  .titulo + .texto {
+    margin-top: calc(var(--talla) * 0.2 + 0.25rem);
   }
 
   .texto + .boton {
     margin-top: 0.75rem;
   }
 
+  .boton {
+    padding-block: 0.55rem;
+  }
+
+  .logo {
+    width: 8.75rem;
+  }
+
+  .pildora {
+    padding: 0.2rem;
+  }
+
+  [data-seccion='1'] {
+    --ancho: 58vw;
+    --alto: 50svh;
+  }
+
+  [data-seccion='1'] .titulo-a {
+    top: var(--cabecera);
+  }
+
+  [data-seccion='1'] .bloque {
+    bottom: 4svh;
+    width: calc(100vw - 58vw - var(--margen) - var(--indice) - 2rem);
+    min-width: 9.5rem;
+  }
+
+  [data-seccion='3'] .texto {
+    font-size: 1.1875rem;
+  }
+
+  [data-seccion='6'] .bloque {
+    top: calc(var(--cabecera) + 1svh + var(--talla-a) + 0.75rem);
+    max-width: 29vw;
+  }
+
+  [data-seccion='6'] .texto {
+    font-size: 0.9375rem;
+  }
+
+  [data-seccion='6'] .titulo-b {
+    font-size: min(calc((100vw - 2 * var(--margen) - var(--indice)) / var(--em-2)), 24svh);
+  }
+
   [data-seccion='7'] {
-    --ancho: 50vw;
-    --alto: 32svh;
+    --ancho: 48vw;
+    --alto: 28svh;
   }
 
   [data-seccion='7'] .texto {
-    width: 21vw;
+    width: 24vw;
+  }
+
+  [data-seccion='8'] {
+    --alto: 32svh;
+  }
+
+  /* Sitio para el pie, que aquí queda muy cerca del botón. */
+  [data-seccion='8'] .bloque {
+    margin-top: -1rem;
   }
 
   .pie {
-    bottom: 0.75rem;
+    bottom: max(0.375rem, env(safe-area-inset-bottom));
   }
 }
 
 /* En teléfonos angostos queda solo el símbolo, para que la píldora entre completa. */
-@media (max-width: 379px) {
+@media (max-width: 23.7em) {
   .logo {
     margin-right: -5.7rem;
   }
@@ -893,10 +1002,195 @@ main:focus {
   }
 }
 
+/* --- Sin escena 3D: una imagen fija por sección ------------------------------ */
+/* Salen de la propia escena (pruebas/reserva.html). El navegador solo las pide si hacen falta. */
+
+.sin-escena .lienzo {
+  display: none;
+}
+
+.js.sin-escena .seccion::before {
+  content: '';
+  position: fixed;
+  /* Entre el título de atrás y el texto de adelante, como el canvas. */
+  z-index: 2;
+  /* El encuadre de 16:9 más grande que cabe en la pantalla, centrado. La imagen sobresale lo que haga falta. */
+  --u: min(100vw, 177.78svh);
+  top: calc(50svh + var(--iy) * var(--u));
+  left: calc(50vw + var(--ix) * var(--u));
+  width: calc(var(--iw) * var(--u));
+  aspect-ratio: var(--ir);
+  background: var(--ancha) center / 100% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.js.sin-escena .activa::before {
+  opacity: 1;
+  transition: opacity 0.35s 0.05s;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .js.sin-escena .seccion::before {
+    top: calc(var(--hueco, 45svh) - var(--hueco-alto, 45svh) * 0.14);
+    left: -9vw;
+    width: 118vw;
+    height: calc(var(--hueco-alto, 45svh) * 1.28);
+    aspect-ratio: auto;
+    background: var(--alta) center / contain no-repeat;
+  }
+}
+
+/* --- Página plana -------------------------------------------------------------- */
+/* Sin JavaScript, o cuando la composición no cabe: mucho zoom, letra muy grande o una pantalla diminuta.
+   Un documento normal, sin nada fijo ni encimado (ver src/page/modes.ts). */
+
+:root:not(.js) :is(.lienzo, .fondo, .intro) {
+  display: none;
+}
+
+:root:not(.js) .cabecera {
+  position: static;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  height: auto;
+  padding: 1rem var(--margen) 0.5rem;
+}
+
+:root:not(.js) .pildora {
+  flex-wrap: wrap;
+  border-radius: calc(var(--radius-lg) * 2);
+}
+
+:root:not(.js) .indice {
+  position: static;
+  padding: 0.5rem var(--margen);
+  translate: none;
+}
+
+:root:not(.js) .indice ol {
+  flex-flow: row wrap;
+  justify-content: flex-start;
+  gap: 0.375rem;
+}
+
+:root:not(.js) .indice a {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+}
+
+/* El nombre sigue ahí para el lector de pantalla, sin ocupar ancho. */
+:root:not(.js) .indice-nombre {
+  right: auto;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+:root:not(.js) .seccion {
+  --talla: min(4.5rem, max(2.25rem, 20svh), calc(0.76 * (100vw - 2 * var(--margen)) / max(var(--em-alto), var(--em-1), var(--em-2))));
+  --talla-a: var(--talla);
+  height: auto;
+  padding: clamp(2rem, 8vw, 4rem) var(--margen);
+}
+
+:root:not(.js) .seccion :is(.capa, .bloque, .titulo, .titulo-a, .titulo-b, .texto, .pie) {
+  position: static;
+  width: auto;
+  min-width: 0;
+  max-width: 34rem;
+  margin-top: 0;
+  translate: none;
+}
+
+:root:not(.js) .seccion :is(.titulo, .titulo-a, .titulo-b) {
+  display: block;
+  font-size: var(--talla);
+}
+
+:root:not(.js) .seccion .texto {
+  margin-top: 0.75rem;
+}
+
+:root:not(.js) .seccion .boton {
+  margin-top: 1rem;
+  white-space: normal;
+}
+
+:root:not(.js) .seccion .pie {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 1.5rem;
+}
+
+:root:not(.js) .seccion::after {
+  content: '';
+  display: block;
+  height: min(70vw, 26rem);
+  margin-top: 1rem;
+  background: var(--alta) left center / contain no-repeat;
+}
+
+@media (min-width: 48em) {
+  :root:not(.js) .seccion {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+  }
+
+  :root:not(.js) .seccion .capa {
+    grid-column: 1;
+  }
+
+  :root:not(.js) .seccion::after {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    margin-top: 0;
+    background-position: center;
+  }
+}
+
+/* --- Preferencias del sistema --------------------------------------------------- */
+
+/* Alto contraste de Windows: el sistema quita los fondos, así que la forma la dan los bordes. */
+@media (forced-colors: active) {
+  .pildora,
+  .indice-nombre,
+  .indice a {
+    border: 1px solid;
+  }
+
+  .indice a::before {
+    display: none;
+  }
+
+  .indice a[aria-current],
+  .idiomas a[aria-current] {
+    border: 3px solid Highlight;
+  }
+
+  .logo-texto {
+    fill: CanvasText;
+  }
+
+  /* El sistema pinta una franja detrás de cada texto, también de los que esperan escondidos en su máscara. */
+  .guion .titulo {
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
+    /* Solo fundidos y colores: si entrara la altura, la página se movería sola al cambiar de modo. */
+    transition-property: opacity, color, background-color, fill !important;
     transition-duration: 0.15s !important;
     transition-delay: 0s !important;
   }

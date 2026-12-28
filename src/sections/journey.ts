@@ -37,6 +37,8 @@ const textWindow = (i: number): TextWindow => {
 function wrapWords(title: HTMLElement): HTMLElement[] {
   const found = [...title.querySelectorAll<HTMLElement>('.palabra')];
   if (found.length) return found;
+  // El lector de pantalla lee el título de una vez, no palabra por palabra.
+  title.setAttribute('aria-label', title.textContent!.replace(/\s+/g, ' ').trim());
   const words: HTMLElement[] = [];
   const walk = (node: Node) => {
     for (const child of [...node.childNodes]) {
@@ -49,6 +51,7 @@ function wrapWords(title: HTMLElement): HTMLElement[] {
           const mask = document.createElement('span');
           const word = document.createElement('span');
           mask.className = 'mascara';
+          mask.setAttribute('aria-hidden', 'true');
           word.className = 'palabra';
           word.textContent = part;
           mask.append(word);
@@ -78,7 +81,7 @@ export interface Hooks {
 }
 
 export class Journey {
-  landing?: Landing;
+  private landing?: Landing;
   /** Los textos, a lo largo de toda la página. Un segundo es un alto de pantalla. */
   private timeline!: gsap.core.Timeline;
   /** Posición del scroll ya suavizada, en altos de pantalla. */
@@ -92,6 +95,7 @@ export class Journey {
   private heights: number[] = [];
   private unit = 1;
   private shown = '';
+  private readonly listeners = new AbortController();
 
   constructor(
     private readonly sections: HTMLElement[],
@@ -111,6 +115,7 @@ export class Journey {
     this.finish();
     this.paint();
 
+    const { signal } = this.listeners;
     let last = scrollY;
     addEventListener(
       'scroll',
@@ -119,12 +124,12 @@ export class Journey {
         if (Math.abs(scrollY - last) > innerHeight * 1.6) this.arrive();
         last = scrollY;
       },
-      { passive: true },
+      { passive: true, signal },
     );
     let width = innerWidth;
     let queued = 0;
     let held = 0;
-    addEventListener('resize', () => {
+    const resize = () => {
       // En el móvil, solo cambió la barra del navegador.
       if (innerWidth === width && matchMedia('(pointer: coarse)').matches) return;
       width = innerWidth;
@@ -133,12 +138,19 @@ export class Journey {
       cancelAnimationFrame(queued);
       queued = requestAnimationFrame(() => {
         queued = 0;
+        if (signal.aborted) return;
         this.build();
         scrollTo({ top: this.scrollFor(held), behavior: 'instant' });
-        this.landing?.layout();
+        this.scene?.layout();
         this.arrive();
       });
-    });
+    };
+    addEventListener('resize', resize, { signal });
+  }
+
+  /** La escena, si puede dibujar. Mientras se rehace, los textos siguen al scroll sin ella. */
+  private get scene(): Landing | undefined {
+    return this.landing?.alive ? this.landing : undefined;
   }
 
   /** Posición del scroll, en secciones. */
@@ -191,20 +203,22 @@ export class Journey {
     });
 
     const last = this.sections.length - 1;
-    const end = (this.tops[last] + this.heights[last] - innerHeight) / this.unit;
+    const bottom = this.tops[last] + this.heights[last] - innerHeight;
+    const end = bottom / this.unit;
     tl.set({}, {}, end);
     this.follow = gsap.fromTo(this.scroll, { at: 0 }, { at: end, ease: 'none', paused: true, onUpdate: () => this.advance() });
     this.trigger = ScrollTrigger.create({
       animation: this.follow,
-      trigger: this.sections[0].parentElement!,
-      start: 'top top',
-      end: 'bottom bottom',
+      // En píxeles y con el alto visible: en el móvil, ScrollTrigger mide con la barra escondida y se correría.
+      start: 0,
+      end: bottom,
       scrub: SCRUB,
     });
   }
 
   private advance(): void {
-    if (this.landing) this.landing.update(this.x);
+    const scene = this.scene;
+    if (scene) scene.update(this.x);
     else this.paint();
   }
 
@@ -217,7 +231,7 @@ export class Journey {
 
   private arrive(): void {
     this.finish();
-    this.landing?.jump(this.x);
+    this.scene?.jump(this.x);
     this.paint();
   }
 
@@ -228,21 +242,37 @@ export class Journey {
     landing.jump(this.x);
   }
 
+  /** Deshace el recorrido: la página queda como antes de empezarlo. */
+  stop(): void {
+    this.listeners.abort();
+    this.landing?.onFrame(() => {});
+    this.landing = undefined;
+    this.trigger.kill();
+    this.follow.kill();
+    this.timeline.kill();
+    gsap.set('.palabra, .seccion :is(.texto, .boton, .pie)', { clearProps: 'all' });
+    this.relay.remove();
+    this.root.classList.remove('guion', 'cambiando', 'corte');
+  }
+
   /** Va a una sección con un corte corto, sin recorrer las de en medio. */
   async goTo(section: number, focus?: HTMLElement): Promise<void> {
-    const anchor = this.sections[section - 1].querySelector<HTMLElement>('.ancla')!;
+    const target = this.sections[section - 1];
+    const anchor = target.querySelector<HTMLElement>('.ancla')!;
     this.root.classList.add('corte');
     await new Promise((done) => setTimeout(done, 170));
+    if (this.listeners.signal.aborted) return;
     const top = anchor.getBoundingClientRect().top + scrollY;
     scrollTo({ top, behavior: 'instant' });
     this.arrive();
-    (focus ?? anchor).focus({ preventScroll: true });
+    // El foco va al título: así el lector de pantalla dice a dónde se llegó.
+    (focus ?? target.querySelector<HTMLElement>('.titulo')!).focus({ preventScroll: true });
     this.root.classList.remove('corte');
   }
 
   /** Textos, círculo de color y relevo de la cabecera, en el punto que muestra la escena. */
   private paint(): void {
-    const at = this.landing?.x ?? this.x;
+    const at = this.scene?.x ?? this.x;
     this.timeline.time(this.scrollFor(at) / this.unit);
     const { from, to, amount } = wipeAt(at);
     const changing = amount > 0 && amount < 1;
@@ -260,7 +290,7 @@ export class Journey {
       }
     }
     if (!changing) return;
-    const { x, y } = this.landing?.origin(to) ?? { x: innerWidth * 0.68, y: innerHeight * 0.45 };
+    const { x, y } = this.scene?.origin(to) ?? { x: innerWidth * 0.68, y: innerHeight * 0.45 };
     const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     const radius = smooth(amount) ** 1.3 * reach * 1.02;
     for (const e of [this.incoming, this.relay]) {

@@ -37,7 +37,7 @@
 
 .intro-saltar {
   position: absolute;
-  right: 1.5rem;
+  right: calc(1.5rem + env(safe-area-inset-right));
   bottom: calc(1.5rem + env(safe-area-inset-bottom));
   padding: 0.6rem 1.2rem;
   background: var(--surface);

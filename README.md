@@ -2,7 +2,7 @@
 
 Landing inmersiva con three.js. Sigue `PROMPT.md` y se construye por fases.
 
-**Estado:** fase 4 de 6 terminada. La página está completa en español, francés e inglés, y el maletín se abre y se cierra con el scroll. Faltan la revisión de móvil y accesibilidad (5) y el ajuste final (6).
+**Estado:** fase 5 de 6 terminada. La página está completa en español, francés e inglés, animada con el scroll, y revisada en móvil y accesibilidad. Falta el ajuste final (6).
 
 ## Comandos
 
@@ -23,11 +23,25 @@ Las direcciones de la landing son `/es/`, `/fr/` y `/en/`. Las páginas de prueb
 | Página | Para qué | Opciones en la dirección |
 |---|---|---|
 | `/pruebas/aspecto.html` | Ver materiales y luz en los ocho encuadres. Flechas o botones para cambiar | `?seccion=1..8`, `&zoom=3`, `&mira=x,y,z` |
+| `/pruebas/reserva.html` | Volver a generar las imágenes de reserva y guardarlas en `public/reserva/` | |
 | `/pruebas/modelo.html` | Mover la tapa, el cierre y cada solapa | `?vista=cerrado\|abierto\|ranuras\|medio\|desplegado\|trasera`, `&portfolio=1..5`, `&mascaras`, `&quieto` |
 
 Para probar en el teléfono: `npm run dev -- --host` y abre en él la dirección «Network», con los dos equipos en la misma red.
 
 La landing baja la calidad sola si los cuadros tardan. Con `?calidad=alta` se queda siempre en la máxima.
+
+## Cómo se muestra según el equipo
+
+La elección se hace antes de pintar y se repite si algo cambia: girar el teléfono, ampliar la página o tocar los ajustes del sistema. Siempre conserva la sección.
+
+| Modo | Cuándo | Qué se ve |
+|---|---|---|
+| Animado | Lo normal | El recorrido completo |
+| Quieto | Movimiento reducido en el sistema | Cada sección con su portfolio ya abierto, sin viaje de cámara y con un fundido corto |
+| Quieto, con imágenes | Sin WebGL, si el modelo no carga, si la tarjeta gráfica se pierde tres veces o si no llega a 10 cuadros por segundo con la calidad mínima | Lo mismo, con una imagen fija por sección |
+| Plano | Sin JavaScript, zoom de 300 % o más, letra del teléfono muy agrandada, estilos de lectura propios o pantallas diminutas | Un documento normal: texto e imagen, sin nada fijo |
+
+Las imágenes de reserva salen de la propia escena. El navegador solo las descarga si las necesita. **Hay que generarlas de nuevo si cambia el modelo, la luz, un encuadre o los textos de las ilustraciones (`art`):** `npm run dev`, abre `/pruebas/reserva.html` y pulsa el botón.
 
 ## Qué se cambia y dónde
 
@@ -44,7 +58,9 @@ La landing baja la calidad sola si los cuadros tardan. Con `?calidad=alta` se qu
 |---|---|
 | `src/page/render.ts` | Escribe el HTML de cada idioma al compilar |
 | `src/styles/page.css` | Composición de las ocho secciones, cabecera, índice y pie |
-| `src/main.ts` | Sección activa, índice, teclado, carga de la escena y modo sin movimiento |
+| `src/main.ts` | Elige el modo, carga la escena, lleva la sección activa, el índice y el teclado |
+| `src/page/modes.ts` | Los tres modos y cuándo toca cada uno |
+| `src/page/reserva.json` | Dónde va cada imagen de reserva. Lo escribe `/pruebas/reserva.html` |
 | `src/sections/journey.ts` | Une el scroll con la página: títulos, círculo de color, saltos con el índice |
 | `src/sections/score.ts` | La partitura: qué se le pide a cada pieza en cada punto del recorrido |
 | `src/sections/playhead.ts` | Hace que textos, color y cámara esperen a las piezas |
@@ -72,7 +88,9 @@ La landing baja la calidad sola si los cuadros tardan. Con `?calidad=alta` se qu
 |---|---|---|
 | Modelo | 350 KB | 301 KB |
 | Texturas | 400 KB | 0 KB, se generan al cargar |
-| JavaScript, comprimido | 260 KB | 243 KB: 3 iniciales; 46 del recorrido, con GSAP, y 193 de la escena se piden después del primer pintado |
+| JavaScript, comprimido | 260 KB | 244 KB: 4 iniciales; 47 del recorrido, con GSAP, y 193 de la escena se piden después del primer pintado |
+| Imágenes de reserva | | 0.4 MB en vertical y 0.7 MB en horizontal, solo si no hay escena 3D |
+| Accesibilidad en Lighthouse, móvil | 95 | 100 en los tres idiomas |
 | Video de inicio | | 168 KB, solo en la primera visita |
 | Primera carga completa | 1.2 MB | 0.8 MB |
 | Dibujos con la página quieta | 0 | 0 |
@@ -110,9 +128,15 @@ Ninguna es descargada ni de terceros. El cuero, la tela y el latón son ruido pe
 | El índice y los enlaces directos cortan con un fundido de 0.17 s | Recorrer cinco secciones de golpe mareaba y tardaba |
 | Cabecera e índice se duplican, ocultos para lectores de pantalla, mientras crece el círculo | Es lo que permite que cambien de color justo en su borde |
 
+| Hay una página plana para zoom alto, letra muy grande y pantallas diminutas | La composición fija no cabía y los textos se encimaban. WCAG pide que se pueda leer con zoom de 400 % |
+| En el teléfono apaisado, el índice va debajo de la cabecera y más compacto | Pisaba el botón y parte de los textos |
+| Al saltar con el índice, el foco va al título de la sección | El lector de pantalla dice a dónde se llegó |
+| Con el ahorro de datos del navegador no se muestra el video de inicio | Son 168 KB que esa persona pidió no gastar |
+
 ## Pendiente
 
 - Medir la fluidez en equipos reales: 60 cuadros por segundo en escritorio y 45 en móvil.
 
 - Revisión del francés y el inglés por una persona, incluidos los textos nuevos: interfaz, descripción e ilustraciones.
-- Imagen para compartir por idioma (fase 6) e imágenes de reserva sin WebGL (fase 5).
+- Probar en un iPhone con Safari y en Firefox: aquí solo se pudo probar con Chrome.
+- Imagen para compartir por idioma (fase 6).

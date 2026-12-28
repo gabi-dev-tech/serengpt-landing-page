@@ -2,6 +2,9 @@
 export const languages = ['es', 'fr', 'en'] as const;
 export type Language = (typeof languages)[number];
 
+/** Nombre de cada idioma en ese idioma. */
+export const languageNames: Record<Language, string> = { es: 'Español', fr: 'Français', en: 'English' };
+
 /** Idioma cuando el navegador no pide ninguno de los tres. */
 export const fallbackLanguage: Language = 'en';
 

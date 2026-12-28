@@ -14,6 +14,9 @@ export function playIntro(): void {
   const skip = layer.querySelector('button')!;
   const header = document.querySelector<HTMLElement>('.cabecera')!;
   const logo = header.querySelector<SVGSVGElement>('.logo')!;
+  // Mientras está el video, el teclado solo encuentra el botón de saltar.
+  const covered = [document.querySelector('main')!, header, document.querySelector<HTMLElement>('.indice')!] as HTMLElement[];
+  for (const e of covered) e.inert = true;
   const listeners = new AbortController();
   const { signal } = listeners;
   let finished = false;
@@ -28,6 +31,7 @@ export function playIntro(): void {
     if (finished) return;
     finished = true;
     listeners.abort();
+    for (const e of covered) e.inert = false;
     video.pause();
     try {
       localStorage.setItem('serengpt-intro', '1');
@@ -54,8 +58,9 @@ export function playIntro(): void {
   };
 
   skip.addEventListener('click', () => finish(false), { signal });
-  addEventListener('keydown', (e) => e.key === 'Escape' && finish(false), { signal });
   // Quien intenta avanzar no quiere esperar.
+  const keys = ['Escape', 'ArrowDown', 'PageDown', 'End'];
+  addEventListener('keydown', (e) => keys.includes(e.key) && finish(false), { signal });
   for (const type of ['wheel', 'touchmove'] as const) addEventListener(type, () => finish(false), { signal, passive: true });
   video.addEventListener('timeupdate', () => video.currentTime >= intro.end - 0.12 && finish(true), { signal });
   video.addEventListener('ended', () => finish(true), { signal });

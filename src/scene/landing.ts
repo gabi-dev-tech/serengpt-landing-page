@@ -1,11 +1,12 @@
 // La escena de la landing: lleva la posición del recorrido a cámara, luz, piezas y contenido,
 // y dibuja solo mientras algo se mueve.
 import { MathUtils, Vector3 } from 'three';
+import { freeArea } from '../page/area';
 import { Playhead } from '../sections/playhead';
 import { applyScore, readingX, wipeAt } from '../sections/score';
 import { viewOf } from './choreography';
 import { Content, type Art } from './content';
-import { applyShot, copyShot, emptyShot, isTall, orbit, tallShot, travel, wideShot, type Area, type Shot } from './framing';
+import { applyShot, copyShot, emptyShot, isTall, orbit, tallShot, travel, wideShot, type Shot } from './framing';
 import { contentId, flapId } from './joints';
 import { hubs, sections } from './sections';
 import { assembly } from './spec';
@@ -21,9 +22,16 @@ export interface Landing {
   /** Coloca la escena en una posición, ya quieta. */
   jump(x: number): void;
   layout(): void;
+  /** Como `layout`, solo si la pantalla cambió desde la última vez. */
+  fit(): void;
+  /** Falso cuando ya no puede dibujar. */
+  readonly alive: boolean;
   /** Dónde nace en pantalla el color de la sección con índice `i`. */
   origin(i: number): { x: number; y: number };
   onFrame(callback: () => void): void;
+  /** Avisa si la tarjeta gráfica se perdió, o si ni con la calidad mínima llega a diez cuadros por segundo. */
+  onTrouble(callback: (what: 'perdida' | 'lenta') => void): void;
+  dispose(): void;
 }
 
 /** Centro de cada pestaña en su archivo, y el nodo donde está. */
@@ -34,20 +42,6 @@ const TABS: [node: string, x: number, y: number][] = [
   ['portfolio_4_marco', 20, 40.8],
   ['portfolio_5_marco', 38, 37.3],
 ];
-
-/** Hueco que deja el texto en la composición vertical. */
-function freeArea(section: number, width: number, height: number): Area {
-  const root = document.querySelector(`[data-seccion="${section}"]`)!;
-  const bottoms = [...root.querySelectorAll('.titulo, .texto, .bloque .boton')].map((e) => e.getBoundingClientRect().bottom);
-  const footer = root.querySelector('.pie')?.getBoundingClientRect().top;
-  const index = document.querySelector('.indice')!.getBoundingClientRect().top;
-  return {
-    left: width * 0.05,
-    right: width * 0.95,
-    top: Math.max(...bottoms) + height * 0.025,
-    bottom: Math.min(footer ?? height, index) - height * 0.025,
-  };
-}
 
 export async function createLanding(canvas: HTMLCanvasElement, model: string, art: Art): Promise<Landing> {
   const stage = new Stage(canvas);
@@ -66,20 +60,29 @@ export async function createLanding(canvas: HTMLCanvasElement, model: string, ar
   const shot = emptyShot();
   const center = new Vector3();
   let afterFrame = () => {};
+  let fitted = '';
+  let trouble: (what: 'perdida' | 'lenta') => void = () => {};
+  const listeners = new AbortController();
+  const { signal } = listeners;
 
   // --- Calidad: si los cuadros tardan, baja primero la sombra y el desenfoque ------
   let level = 0;
   let slow = 0;
+  let crawling = 0;
   let counted = 0;
   const ratio = () => {
     const best = Math.min(devicePixelRatio, tall ? 1.5 : 2);
     return level < 2 ? best : Math.min(best, level === 2 ? 1.25 : 1);
   };
   const measure = (ms: number) => {
-    if (pinned || level === 3 || ms > 250) return;
-    slow += ms;
+    if (pinned) return;
+    // Cuenta cuadros lentos en lugar de promediar: un tropiezo aislado no baja la calidad.
+    if (ms > 24) slow++;
+    if (ms > 100) crawling++;
     if (++counted < 45) return;
-    if (slow / counted > 24) {
+    if (level === 3) {
+      if (crawling > 30) trouble('lenta');
+    } else if (slow > 22) {
       level++;
       if (level === 1) {
         const { shadow } = stage.studio.key;
@@ -89,7 +92,7 @@ export async function createLanding(canvas: HTMLCanvasElement, model: string, ar
       }
       stage.resize(stage.width, stage.height, ratio(), level ? 0.35 : 0.5);
     }
-    slow = counted = 0;
+    slow = crawling = counted = 0;
   };
 
   // --- Cámara -------------------------------------------------------------------
@@ -189,9 +192,9 @@ export async function createLanding(canvas: HTMLCanvasElement, model: string, ar
     else document.documentElement.dataset.quieto = '';
   };
   const wake = () => {
-    if (frame) return;
+    if (frame || signal.aborted) return;
     last = performance.now();
-    slow = counted = 0;
+    slow = crawling = counted = 0;
     frame = requestAnimationFrame(loop);
   };
 
@@ -223,13 +226,17 @@ export async function createLanding(canvas: HTMLCanvasElement, model: string, ar
         pointer.y = (e.clientY / innerHeight) * 2 - 1;
         if (swayWeight() > 0) wake();
       },
-      { passive: true },
+      { passive: true, signal },
     );
+  canvas.addEventListener('webglcontextlost', () => trouble('perdida'), { signal });
 
   const v = new Vector3();
   const landing: Landing = {
     get x() {
       return head.x;
+    },
+    get alive() {
+      return !signal.aborted;
     },
     update(next) {
       if (next === goal && frame) return;
@@ -247,9 +254,13 @@ export async function createLanding(canvas: HTMLCanvasElement, model: string, ar
     layout() {
       const width = innerWidth;
       const height = canvas.clientHeight;
+      fitted = `${innerWidth} ${innerHeight}`;
       tall = choreography.tall = isTall(width, innerHeight);
       stage.resize(width, height, ratio(), level ? 0.35 : 0.5);
       buildShots(width, height);
+    },
+    fit() {
+      if (fitted !== `${innerWidth} ${innerHeight}`) landing.layout();
     },
     origin(i) {
       const tab = i >= 2 && i <= 6 ? TABS[i - 2] : undefined;
@@ -260,6 +271,16 @@ export async function createLanding(canvas: HTMLCanvasElement, model: string, ar
     },
     onFrame(callback) {
       afterFrame = callback;
+    },
+    onTrouble(callback) {
+      trouble = callback;
+    },
+    dispose() {
+      listeners.abort();
+      cancelAnimationFrame(frame);
+      frame = 0;
+      afterFrame = () => {};
+      renderer.dispose();
     },
   };
 
