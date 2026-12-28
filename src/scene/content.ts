@@ -42,7 +42,7 @@ export interface Art {
 }
 
 const FACE = 1.8;
-const INK = '#212739';
+const INK = '#1d1b1c';
 const RED = '#e44230';
 const CORAL = '#fc7b6d';
 const ROSE = '#ffcdc8';

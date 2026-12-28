@@ -1,10 +1,11 @@
+import { Drawing } from './drawing';
 import { playIntro } from './intro';
 import { freeArea } from './page/area';
 import { FLAT, SLOW_KEY, STILL, type Mode } from './page/modes';
 import type { Landing } from './scene/landing';
 import { readingX } from './sections/reading';
 
-const introLoaded = playIntro();
+const intro = playIntro();
 
 const html = document.documentElement;
 const sections = [...document.querySelectorAll<HTMLElement>('.seccion')];
@@ -53,6 +54,29 @@ function followFocus(go: (section: number, target: HTMLElement) => void, signal:
   );
 }
 
+// --- Dibujo de la carga --------------------------------------------------------------------
+
+/** Se traza una sola vez: al entrar por la portada. */
+let drawing: Drawing | undefined;
+
+function startDrawing(isStill: boolean): void {
+  if (drawing || !sceneWorks || active !== 1 || location.hash) {
+    html.classList.remove('cargando');
+    return;
+  }
+  const mine = (drawing = new Drawing(isStill));
+  void intro.leaving.then(() => mine.begin(`${import.meta.env.BASE_URL}plano.json`));
+}
+
+/** Muestra la escena: a través del dibujo si lo hay, o con un fundido. */
+async function reveal(landing: Landing): Promise<void> {
+  if (!drawing?.alive) return canvas.classList.add('visible');
+  landing.calm(true);
+  await intro.leaving;
+  await drawing.fill(canvas);
+  landing.calm(false);
+}
+
 // --- Escena 3D ---------------------------------------------------------------------------
 // Se pide una sola vez y la comparten los modos animado y quieto.
 
@@ -73,7 +97,7 @@ function giveUp(reason: unknown): void {
 
 function requestScene(): void {
   scene ??= (async () => {
-    await introLoaded;
+    await intro.loaded;
     // El modelo se pide a la vez que el código que lo dibuja: el maletín aparece antes.
     const model = fetch(`${import.meta.env.BASE_URL}models/maletin.glb`).then((answer) => {
       if (!answer.ok) throw new Error(`El modelo no llegó: ${answer.status}`);
@@ -102,6 +126,7 @@ function requestScene(): void {
 
 /** Los teléfonos sueltan la tarjeta gráfica al pasar mucho rato en segundo plano. Se rehace la escena, dos veces como máximo. */
 function recover(lost: Landing): void {
+  drawing?.drop();
   canvas.classList.remove('visible');
   lost.dispose();
   const again = () => {
@@ -131,6 +156,7 @@ function startStill(): () => void {
     swap = window.setTimeout(() => {
       landing!.jump(readingX(active));
       canvas.classList.add('visible');
+      drawing?.drop();
     }, 160);
   };
   /** En vertical, las imágenes de reserva ocupan el hueco que deja el texto. */
@@ -166,6 +192,7 @@ function startStill(): () => void {
       l.fit();
       show();
     };
+    startDrawing(true);
     requestScene();
   } else void document.fonts.ready.then(() => signal.aborted || fitImages());
   return () => {
@@ -205,8 +232,9 @@ function startJourney(): () => void {
     onScene = (landing) => {
       landing.fit();
       journey.attach(landing);
-      canvas.classList.add('visible');
+      void reveal(landing);
     };
+    startDrawing(false);
     requestScene();
   })().catch(giveUp);
   return () => {
@@ -243,8 +271,8 @@ addEventListener('resize', () => {
  * Los títulos se miden para llenar su hueco con la separación de la marca: con otra, se encimarían.
  */
 function ownSpacing(): boolean {
-  const { letterSpacing, fontSize } = getComputedStyle(document.querySelector('.titulo-a')!);
-  return parseFloat(letterSpacing) / parseFloat(fontSize) > -0.03;
+  const { letterSpacing, fontSize } = getComputedStyle(document.querySelector('.titulo')!);
+  return parseFloat(letterSpacing) / parseFloat(fontSize) > -0.025;
 }
 
 /** Sección que ocupa el centro de la pantalla. */
@@ -263,10 +291,12 @@ function start(): void {
   const linked = Number(document.getElementById(location.hash.slice(1))?.closest<HTMLElement>('.seccion')?.dataset.seccion ?? 0);
   const section = mode ? (held || place) : planned ? 0 : linked;
   stop();
+  drawing?.drop();
   onScene = () => {};
   mode = next;
   html.classList.toggle('js', next !== 'plano');
   html.classList.toggle('animado', next === 'animado');
+  if (next !== 'animado') html.classList.remove('cargando');
   shown = active = 0;
   settle(1, 1);
   place = Math.max(1, section);
@@ -281,6 +311,6 @@ requestAnimationFrame(() =>
     if (mode === 'plano') place = centered();
     // Girar el teléfono, ampliar la página o cambiar el ajuste de movimiento puede pedir otro modo.
     for (const query of [still, flat]) query.addEventListener('change', start);
-    new ResizeObserver(() => ownSpacing() !== (mode === 'plano') && start()).observe(document.querySelector('.titulo-b')!);
+    new ResizeObserver(() => ownSpacing() !== (mode === 'plano') && start()).observe(document.querySelector('.titulo')!);
   }),
 );

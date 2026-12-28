@@ -10,7 +10,7 @@ export function freeArea(section: number, width: number, height: number): Area {
   const root = document.querySelector(`[data-seccion="${section}"]`)!;
   const bottoms = [...root.querySelectorAll('.titulo, .texto, .bloque .boton')].map((e) => e.getBoundingClientRect().bottom);
   const footer = root.querySelector('.pie')?.getBoundingClientRect().top;
-  const index = document.querySelector('.indice')!.getBoundingClientRect().top;
+  const index = document.querySelector('.indice ol')!.getBoundingClientRect().top;
   const top = Math.max(...bottoms) + height * 0.025;
   return {
     left: width * 0.05,

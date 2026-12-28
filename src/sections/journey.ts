@@ -178,8 +178,10 @@ export class Journey {
     this.timeline = tl;
 
     this.sections.forEach((section, i) => {
-      const words = wrapWords(section.querySelector<HTMLElement>('.titulo')!);
+      const title = section.querySelector<HTMLElement>('.titulo')!;
+      const words = wrapWords(title);
       gsap.set(words, { yPercent: 0 });
+      if (i) gsap.set(title, { fontWeight: 500 });
       const lines = byLine(words);
       const rest = [...section.querySelectorAll<HTMLElement>('.texto, .bloque .boton, .pie')];
       const { enter, leave } = textWindow(i);
@@ -190,6 +192,8 @@ export class Journey {
         lines.forEach((line, k) =>
           tl.fromTo(line, { yPercent: 150 }, { yPercent: 0, duration: span(enter.line), ease: 'power3.out' }, at(i, enter.at + k * 0.035)),
         );
+        // …y gana cuerpo al llegar: de línea a trazo lleno.
+        tl.fromTo(title, { fontWeight: 200 }, { fontWeight: 500, duration: span(enter.line + 0.09), ease: 'power2.out' }, at(i, enter.at + 0.04));
         tl.fromTo(rest, { opacity: 0 }, { opacity: 1, duration: span(0.07) }, at(i, enter.at + 0.1));
       }
       // …y sale por arriba.
@@ -250,7 +254,7 @@ export class Journey {
     this.trigger.kill();
     this.follow.kill();
     this.timeline.kill();
-    gsap.set('.palabra, .seccion :is(.texto, .boton, .pie)', { clearProps: 'all' });
+    gsap.set('.palabra, .seccion :is(.titulo, .texto, .boton, .pie)', { clearProps: 'all' });
     this.relay.remove();
     this.root.classList.remove('guion', 'cambiando', 'corte');
   }

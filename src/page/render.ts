@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fallbackLanguage, intro, languageNames, languages, links, site, type Language, type LinkKey } from '../config';
 import { READING } from '../sections/reading';
-import widths from './manrope-700.json';
+import widths from './manrope-500.json';
 import { FLAT, SLOW_KEY, STILL } from './modes';
 import reserves from './reserva.json';
 
@@ -17,14 +17,14 @@ interface Strings {
   art: unknown;
 }
 
-/** Orden de la página. `behind` pone el título detrás del maletín. */
-const order: { key: SectionKey; id: string; behind?: boolean; tool?: boolean }[] = [
-  { key: 'home', id: 'home', behind: true },
+/** Orden de la página. */
+const order: { key: SectionKey; id: string; tool?: boolean }[] = [
+  { key: 'home', id: 'home' },
   { key: 'open', id: 'open' },
   { key: 'profile', id: 'profile', tool: true },
   { key: 'cv', id: 'cv', tool: true },
   { key: 'matches', id: 'matches', tool: true },
-  { key: 'jobFitness', id: 'job-fitness', behind: true, tool: true },
+  { key: 'jobFitness', id: 'job-fitness', tool: true },
   { key: 'jobMarket', id: 'job-market', tool: true },
   { key: 'end', id: 'end' },
 ];
@@ -32,8 +32,8 @@ const order: { key: SectionKey; id: string; behind?: boolean; tool?: boolean }[]
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const advance = widths as Record<string, number>;
 
-/** Ancho de un texto en em, con Manrope 700 y el tracking de los títulos. Un 1 % de margen cubre el redondeo. */
-const measure = (text: string) => [...text].reduce((sum, c) => sum + (advance[c] ?? 0.62) - 0.045, 0) * 1.01;
+/** Ancho de un texto en em, con Manrope 500 y el tracking de los títulos. Un 1 % de margen cubre el redondeo. */
+const measure = (text: string) => [...text].reduce((sum, c) => sum + (advance[c] ?? 0.62) - 0.04, 0) * 1.01;
 
 function titleMarkup(cuts: string[][]): { html: string; style: string } {
   const wide = cuts[0];
@@ -55,15 +55,8 @@ function titleMarkup(cuts: string[][]): { html: string; style: string } {
       return ` ${cut}${escape(w)}`;
     })
     .join('');
-  const em = (lines: string[]) => Math.max(...lines.map(measure)).toFixed(2);
-  const style = [
-    `--em:${em(wide)}`,
-    `--lineas:${wide.length}`,
-    `--em-alto:${em(tall)}`,
-    `--lineas-alto:${tall.length}`,
-    `--em-1:${measure(wide[0]).toFixed(2)}`,
-    `--em-2:${measure(wide[wide.length - 1]).toFixed(2)}`,
-  ].join(';');
+  // Solo hace falta en vertical: ahí el título más ancho decide el tamaño.
+  const style = `--em:${Math.max(...tall.map(measure)).toFixed(2)}`;
   return { html, style };
 }
 
@@ -125,19 +118,14 @@ export function renderPage(root: string, language: Language, base: string): stri
     const { title, text } = t.sections[s.key];
     const { html, style } = titleMarkup(title);
     const tag = i === 0 ? 'h1' : 'h2';
-    // Los títulos que van detrás del objeto separan sus dos líneas para colocarlas arriba y abajo.
-    const heading = s.behind
-      ? `<${tag} class="titulo" tabindex="-1"><span class="titulo-a">${escape(title[0][0])}</span> <span class="titulo-b">${escape(title[0][1])}</span></${tag}>`
-      : `<${tag} class="titulo" tabindex="-1">${html}</${tag}>`;
+    const heading = `<${tag} class="titulo" tabindex="-1">${html}</${tag}>`;
     const paragraph = `<p class="texto">${escape(text)}</p>`;
     const action = s.key === 'home' || s.key === 'end' ? cta() : '';
     const footer =
       s.key === 'end'
         ? `<footer class="pie"><span>${escape(t.ui.rights)}</span><a href="${href('privacy')}">${escape(t.ui.privacy)}</a><a href="${href('contact')}">${escape(t.ui.contact)}</a></footer>`
         : '';
-    const layers = s.behind
-      ? `<div class="capa capa-detras">${heading}</div><div class="capa capa-delante"><div class="bloque">${paragraph}${action}</div>${footer}</div>`
-      : `<div class="capa capa-delante"><div class="bloque">${heading}${paragraph}${action}</div>${footer}</div>`;
+    const layers = `<div class="capa"><div class="bloque">${heading}${paragraph}${action}</div>${footer}</div>`;
     const link = s.tool ? ` data-enlace="${href(s.key as LinkKey)}"` : '';
     // El ancla queda donde se lee la sección, no donde empieza su transición.
     const anchor = `<span class="ancla" id="${s.id}" tabindex="-1" style="--lectura:${READING[i]}"></span>`;
@@ -166,7 +154,7 @@ export function renderPage(root: string, language: Language, base: string): stri
     .join('');
 
   // Antes de pintar: decide el modo y si toca el video, para que nada parpadee. main.ts repite la elección.
-  const early = `(function(d,m){if(m('${FLAT}').matches)return;d.classList.add('js');var s=0;try{s=sessionStorage.getItem('${SLOW_KEY}')}catch(e){}if(s||!window.WebGL2RenderingContext){d.classList.add('sin-escena');return}if(m('${STILL}').matches)return;d.classList.add('animado');try{if(${intro.enabled}&&!location.hash&&!(navigator.connection&&navigator.connection.saveData)&&!localStorage.getItem('serengpt-intro'))d.classList.add('con-intro')}catch(e){}})(document.documentElement,matchMedia)`;
+  const early = `(function(d,m){if(m('${FLAT}').matches)return;d.classList.add('js');var s=0;try{s=sessionStorage.getItem('${SLOW_KEY}')}catch(e){}if(s||!window.WebGL2RenderingContext){d.classList.add('sin-escena');return}if(m('${STILL}').matches)return;d.classList.add('animado');if(!location.hash)d.classList.add('cargando');try{if(${intro.enabled}&&!location.hash&&!(navigator.connection&&navigator.connection.saveData)&&!localStorage.getItem('serengpt-intro'))d.classList.add('con-intro')}catch(e){}})(document.documentElement,matchMedia);if(document.documentElement.matches('.js:not(.sin-escena)')&&!location.hash)(window.plano=fetch('${base}plano.json')).catch(function(){})`;
 
   return `<!doctype html>
 <html lang="${language}">
@@ -205,7 +193,7 @@ ${locales}
 <canvas class="lienzo" id="lienzo" aria-hidden="true"></canvas>
 <header class="cabecera">
 <a class="cabecera-logo" href="#home" aria-label="${escape(t.ui.home)}">${logo(root)}</a>
-<div class="pildora"><nav class="idiomas" aria-label="${escape(t.ui.language)}">${switcher}</nav>${cta(' data-boton-cabecera')}</div>
+<div class="acciones"><nav class="idiomas" aria-label="${escape(t.ui.language)}">${switcher}</nav>${cta(' data-boton-cabecera')}</div>
 </header>
 <nav class="indice" aria-label="${escape(t.ui.tools)}"><ol>${index}</ol></nav>
 <main id="contenido" tabindex="-1">

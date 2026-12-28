@@ -20,7 +20,7 @@ export interface SectionScene {
   name: string;
   background: string;
   text: string;
-  /** `closer`: en pantallas más angostas que 16:9 el objeto se achica menos, para que siga tapando el título. */
+  /** `closer`: en pantallas más angostas que 16:9 el objeto se achica menos. */
   camera: { from: Vec3; to: Vec3; fov: number; closer?: boolean };
   /** Ajustes para pantallas verticales: desde dónde se mira y dónde queda el maletín del fondo. */
   tall?: { from?: Vec3; case?: Vec3 };
@@ -54,7 +54,7 @@ export const sections: SectionScene[] = [
     id: 1,
     name: 'Portada',
     background: '#f7f6f3',
-    text: '#212739',
+    text: '#1d1b1c',
     camera: { from: [-2.4, 0.62, 3.85], to: [-0.82, 0.6, 0], fov: 32, closer: true },
     case: { position: [0, 0, 0], turnY: 0 },
     mood: light,
@@ -63,7 +63,7 @@ export const sections: SectionScene[] = [
     id: 2,
     name: 'Apertura',
     background: '#ffcdc8',
-    text: '#212739',
+    text: '#1d1b1c',
     camera: { from: [0.58, 3.08, 2.22], to: [-0.62, 0.64, -0.14], fov: 36 },
     case: { position: [0, 0, 0], turnY: 0 },
     mood: { ...light, shadow: '#5a1a14', shadowStrength: 0.55 },
@@ -82,7 +82,7 @@ export const sections: SectionScene[] = [
     id: 4,
     name: 'Crea tu CV',
     background: '#ebe7df',
-    text: '#212739',
+    text: '#1d1b1c',
     camera: { from: [0.9, 0.6, 3.3], to: [-0.08, 1, 0.4], fov: 36 },
     case: { position: [-1.9, -0.1, -2.3], turnY: 30, blur: true },
     portfolio: { id: 2, position: [-0.62, 1, 0.6], turnY: -22, turnX: -14, anchor: [0, 8, 2], flaps: { superior: 175, inferior: 162 } },
@@ -91,13 +91,13 @@ export const sections: SectionScene[] = [
   {
     id: 5,
     name: 'Descubre tus matches',
-    background: '#212739',
+    background: '#1d1b1c',
     text: '#ffffff',
     camera: { from: [-0.4, 2.3, 3.3], to: [0.04, 0.66, 0.4], fov: 32 },
     // Más abajo que en el storyboard: ahí la tapa quedaba detrás del logo.
     case: { position: [-2.85, -1.36, -3.4], turnY: 24, blur: true },
     portfolio: { id: 3, position: [0.62, 0.7, 0.4], turnY: 26, turnX: -48, anchor: [0, -45, 2], flaps: { superior: 126, inferior: 169 } },
-    mood: { key: 2.4, rim: 7.5, rimLeft: 5, environment: 1.05, bounce: 1, shadow: '#05070d', shadowStrength: 0.7 },
+    mood: { key: 2.4, rim: 7.5, rimLeft: 5, environment: 1.05, bounce: 1, shadow: '#050404', shadowStrength: 0.7 },
   },
   {
     id: 6,
@@ -131,7 +131,7 @@ export const sections: SectionScene[] = [
     id: 8,
     name: 'Cierre',
     background: '#f7f6f3',
-    text: '#212739',
+    text: '#1d1b1c',
     camera: { from: [2.05, 1.5, 3.52], to: [-0.92, 0.58, -0.04], fov: 30 },
     case: { position: [0, 0, 0], turnY: 0 },
     mood: light,

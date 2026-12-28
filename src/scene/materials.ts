@@ -278,10 +278,10 @@ export function createMaterials(textures: Textures, shared: SurfaceUniforms): (n
   );
   for (const p of assembly.portfolios) {
     const base = new Color(p.color);
-    // Sobre el portfolio tinta, los grabados se aclaran; en el resto, se oscurecen.
+    // Sobre el portfolio grafito, los grabados se aclaran; en el resto, se oscurecen.
     const dark = p.id === 4;
-    const line = base.clone().lerp(new Color(dark ? '#ffffff' : '#212739'), dark ? 0.22 : 0.42);
-    const digit = base.clone().lerp(new Color(dark ? '#ffffff' : '#212739'), dark ? 0.6 : 0.78);
+    const line = base.clone().lerp(new Color(dark ? '#ffffff' : '#1d1b1c'), dark ? 0.22 : 0.42);
+    const digit = base.clone().lerp(new Color(dark ? '#ffffff' : '#1d1b1c'), dark ? 0.6 : 0.78);
     const edge = base.clone().lerp(new Color('#ffffff'), dark ? 0.03 : 0.16);
     map.set(
       `carton_${p.id}`,

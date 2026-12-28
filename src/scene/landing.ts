@@ -30,6 +30,8 @@ export interface Landing {
   readonly alive: boolean;
   /** Dónde nace en pantalla el color de la sección con índice `i`. */
   origin(i: number): { x: number; y: number };
+  /** Detiene el balanceo de la portada mientras el maletín se está mostrando por primera vez. */
+  calm(on: boolean): void;
   onFrame(callback: () => void): void;
   /** Avisa si la tarjeta gráfica se perdió, o si ni con la calidad mínima llega a diez cuadros por segundo. */
   onTrouble(callback: (what: 'perdida' | 'lenta') => void): void;
@@ -116,7 +118,7 @@ export async function createLanding(canvas: HTMLCanvasElement, model: Model, art
       return tallShot({ from: s.tall?.from ?? s.camera.from, to: s.camera.to }, objects, freeArea(s.id, width, height), width, height);
     });
     if (tall) poseAt(readingX(2));
-    const bottom = document.querySelector('.indice')!.getBoundingClientRect().top - height * 0.03;
+    const bottom = document.querySelector('.indice ol')!.getBoundingClientRect().top - height * 0.03;
     const area = { left: width * 0.04, right: width * 0.96, top: height * 0.3, bottom };
     const over = hubs.map((h) => (tall ? tallShot(h, [stage.rig.root], area, width, height) : wideShot(h, aspect)));
     path = [
@@ -201,10 +203,11 @@ export async function createLanding(canvas: HTMLCanvasElement, model: Model, art
   };
 
   // --- Balanceo de la portada: sigue apenas al puntero ------------------------------
+  let calm = false;
   const pointer = { x: 0, y: 0 };
   const drift = { yaw: 0, pitch: 0 };
   /** Solo con el maletín cerrado y a la vista: en la portada y en el cierre. */
-  const swayWeight = () => Math.max(1 - smoothstep(head.x, 0.2, 0.9), smoothstep(head.x, 7.32, 7.45));
+  const swayWeight = () => calm ? 0 : Math.max(1 - smoothstep(head.x, 0.2, 0.9), smoothstep(head.x, 7.32, 7.45));
   function stepSway(dt: number): boolean {
     const weight = swayWeight();
     const goal = { yaw: pointer.x * 5 * weight, pitch: pointer.y * 1.4 * weight };
@@ -270,6 +273,10 @@ export async function createLanding(canvas: HTMLCanvasElement, model: Model, art
       else v.setFromMatrixPosition(stage.rig.node('cierre_eje').matrixWorld);
       v.project(stage.camera);
       return { x: ((v.x + 1) / 2) * stage.width, y: ((1 - v.y) / 2) * stage.height };
+    },
+    calm(on) {
+      calm = on;
+      wake();
     },
     onFrame(callback) {
       afterFrame = callback;

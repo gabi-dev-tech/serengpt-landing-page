@@ -2,7 +2,7 @@
 
 Landing inmersiva con three.js. Sigue `PROMPT.md` y se construye por fases.
 
-**Estado:** las seis fases están terminadas. No está publicada. Antes de hacerlo, mira «Pendiente» y «Publicar».
+**Estado:** las seis fases y el rediseño del 28/12/2026 están terminados. No está publicada. Antes de hacerlo, mira «Pendiente» y «Publicar».
 
 ## Comandos
 
@@ -23,12 +23,24 @@ Las direcciones de la landing son `/es/`, `/fr/` y `/en/`. Las páginas de prueb
 | Página | Para qué | Opciones en la dirección |
 |---|---|---|
 | `/pruebas/aspecto.html` | Ver materiales y luz en los ocho encuadres. Flechas o botones para cambiar | `?seccion=1..8`, `&zoom=3`, `&mira=x,y,z` |
-| `/pruebas/reserva.html` | Volver a generar las imágenes de reserva, las de compartir y el icono de teléfono. Se guardan solas en `public/` | |
+| `/pruebas/reserva.html` | Volver a generar las imágenes de reserva, las de compartir, el icono de teléfono y el dibujo de la carga. Se guardan solas en `public/` | |
 | `/pruebas/modelo.html` | Mover la tapa, el cierre y cada solapa | `?vista=cerrado\|abierto\|ranuras\|medio\|desplegado\|trasera`, `&portfolio=1..5`, `&mascaras`, `&quieto` |
 
 Para probar en el teléfono: `npm run dev -- --host` y abre en él la dirección «Network», con los dos equipos en la misma red.
 
 La landing baja la calidad sola si los cuadros tardan. Con `?calidad=alta` se queda siempre en la máxima.
+
+## Diseño
+
+La idea es **«de línea a materia»**: todo aparece primero como línea fina y después toma cuerpo.
+
+- **Carga.** El maletín se traza a línea roja en el lugar exacto que va a ocupar. Cuando la escena está lista, el cuero lo llena de abajo hacia arriba. A la vez, el título de la portada pasa de fino a grueso y el botón, de contorno a relleno. Si la red es lenta, el trazado avanza cada vez más despacio. Si alguien hace scroll, el dibujo se retira.
+- **Títulos.** Manrope, todos del mismo tamaño y con el mismo grosor (500). En cada sección entran finos (200) y engrosan al llegar.
+- **Composición.** El texto se apoya abajo a la izquierda y el objeto tiene su propio espacio: nada tapa el texto en ningún punto del recorrido (medido en 30 puntos a 1920 × 945, y en reposo desde el móvil hasta 2560 px). Solo cambian de lugar los textos de las secciones 4 y 7, porque ahí el portfolio ocupa esa esquina.
+- **Cabecera e índice.** Sin cajas. Los idiomas van junto al logo, porque a la derecha pasan los portfolios abiertos. El índice son cinco líneas con los números de las pestañas; la de la herramienta actual es más larga.
+- **Color.** El azul `#212739` se sustituyó por grafito `#1d1b1c`. **En la app, `--color-ink` sigue siendo el azul.** Si se quiere igualar, el cambio va en el SCSS de la app.
+
+El dibujo de la carga sale del modelo 3D y pesa 2 KB. **Hay que rehacerlo si cambia el modelo o la cámara de la portada:** `/pruebas/reserva.html`, botón «Solo el dibujo de la carga».
 
 ## Cómo se muestra según el equipo
 
@@ -47,6 +59,8 @@ Las imágenes de reserva salen de la propia escena. El navegador solo las descar
 
 - **Enlaces:** `src/config.ts`. Hay una clave por enlace y por herramienta.
 - **Textos:** `src/i18n/es.json`, `fr.json` y `en.json`. Incluyen los textos de las ilustraciones (`art`). El tamaño de los títulos se recalcula solo al compilar.
+- **Color grafito:** `--color-ink` en `src/styles/tokens.css` para la página. En la escena está en `src/scene/sections.ts` (textos y fondo de la sección 5), `src/scene/content.ts` (ilustraciones) y `src/scene/assembly.json` (portfolio 4). Después hay que regenerar las imágenes.
+- **Tiempos de la carga:** las constantes del principio de `src/drawing.ts`.
 - **Ritmo del recorrido:** los altos de cada sección son `--largo` en `src/styles/page.css`. Qué hace cada pieza en cada tramo está en `WINDOWS`, en `src/sections/score.ts`.
 - **Dominio:** `site` en `src/config.ts`. Se usa en `canonical`, `hreflang`, la imagen para compartir, `sitemap.xml` y `robots.txt`.
 - **Título, descripción y texto de la imagen para compartir:** `meta` en cada archivo de `src/i18n`.
@@ -67,6 +81,8 @@ Las imágenes de reserva salen de la propia escena. El navegador solo las descar
 | `src/sections/playhead.ts` | Hace que textos, color y cámara esperen a las piezas |
 | `src/sections/wipe.ts`, `reading.ts` | Cuándo cambia el color y dónde se lee cada sección |
 | `src/intro.ts` | Video de inicio y vuelo del logo a la cabecera |
+| `src/drawing.ts` | Dibujo a línea del maletín durante la carga y cómo se llena de cuero |
+| `public/plano.json` | Los trazos de ese dibujo. Lo escribe `pruebas/plano.ts` |
 | `src/scene/landing.ts` | Lleva el recorrido a la escena: cámara, balanceo, calidad y dibujo solo cuando algo cambia |
 | `src/scene/choreography.ts` | Coloca maletín y portfolios según lo que salió cada uno |
 | `src/scene/backdrop.ts` | Desenfoque del maletín del fondo |
@@ -90,15 +106,16 @@ Las imágenes de reserva salen de la propia escena. El navegador solo las descar
 |---|---|---|
 | Modelo | 350 KB | 301 KB |
 | Texturas | 400 KB | 0 KB, se generan al cargar |
-| JavaScript, comprimido | 260 KB | 244 KB: 4 iniciales; 47 del recorrido, con GSAP, y 193 de la escena se piden después del primer pintado |
+| JavaScript, comprimido | 260 KB | 243 KB: 6 iniciales; 46 del recorrido, con GSAP, y 191 de la escena se piden después del primer pintado |
 | Imágenes de reserva | | 0.4 MB en vertical y 0.7 MB en horizontal, solo si no hay escena 3D |
-| Imagen para compartir | | 3 de unos 65 KB, 1200 × 630 |
+| Imagen para compartir | | 3 de unos 78 KB, 1200 × 630 |
+| Dibujo de la carga | | 2 KB |
 | LCP, móvil 4G simulado | 2.0 s | 1.7 s |
 | CLS | 0.05 | 0 |
 | Lighthouse móvil: accesibilidad, buenas prácticas y SEO | 95 | 100, 100 y 100 en los tres idiomas |
-| Lighthouse móvil: rendimiento | 85 | Entre 85 y 92, **con una tarjeta gráfica simulada e instantánea** (ver abajo) |
-| Video de inicio | | 168 KB, solo en la primera visita |
-| Primera carga completa | 1.2 MB | 0.8 MB |
+| Lighthouse móvil: rendimiento | 85 | Entre 88 y 95, **con una tarjeta gráfica simulada e instantánea** (ver abajo) |
+| Video de inicio | | 77 KB, solo en la primera visita |
+| Primera carga completa | 1.2 MB | 0.7 MB |
 | Dibujos con la página quieta | 0 | 0 |
 | Triángulos | unos 40 000 | 40 078 |
 | Diferencia entre el GLB y los STL | | 0.007 mm como máximo |
@@ -118,29 +135,28 @@ Ninguna es descargada ni de terceros. El cuero, la tela y el latón son ruido pe
 | Las piezas tienen un tope en su posición cerrada y rebotan hacia afuera | Con los resortes pedidos se pasaban unos 5° y atravesaban la base |
 | La segunda solapa espera a que la primera pase de 60° (portfolio 2), 70° (3) u 80° (4) | Antes de esos ángulos se cruzan |
 | La tapa espera a que el cierre baje de 5°; los portfolios esperan a que la tapa pase de 130° | Lo mismo, aunque se haga scroll muy rápido |
-| Al cargar se verá el video del logo, solo la primera vez y sin bloquear la página | Decisión del 23/12/2026. Reemplaza «sin pantalla de carga». Dura 5.5 s, sin sonido, y se puede saltar con el botón, con Escape o al hacer scroll |
+| Al cargar se verá el video del logo, solo la primera vez y sin bloquear la página | Decisión del 23/12/2026. Reemplaza «sin pantalla de carga». Dura 2.3 s (el original, 5.5), sin sonido, y se puede saltar con el botón, con Escape o al hacer scroll |
 | Enlaces a las páginas reales de serengpt.ai por idioma. Las herramientas y el botón principal van a `/{idioma}/onboarding` | Decisión del 23/12/2026 |
 | Las texturas se generan en la tarjeta gráfica en lugar de ir en KTX2 | No pesan nada en la descarga. Solo el decodificador de KTX2 sumaba unos 300 KB |
 | La sombra de contacto se calcula con una fórmula, sin mapa de sombras | Es más suave, más barata y sirve para cualquier altura |
 | Las caras planas de la manija y del cierre se sombrean con una curvatura leve | Planas reflejaban un solo tono y parecían pintura |
 | Los cartones se dibujan un 7 % más oscuros que su color de marca | Compensa la luz del estudio y en pantalla queda más cerca del color de la marca |
-| Portada y Job Fitness pueden pasar de 16rem en pantallas grandes | A 1920 px el tope dejaba el título chico frente al maletín |
-| Los títulos de las secciones 2, 5, 7 y 8 no pisan el cuero | Tinta sobre cuero da 1.7:1 y no se lee |
+| Rediseño: ningún título va detrás del objeto, y todos miden lo mismo, con un tope de 6rem | Pedido del 28/12/2026. En la portada, el maletín tapaba hasta un 12 % del texto al empezar el scroll. Ahora es 0 % en los 30 puntos medidos |
+| Rediseño: el azul `#212739` pasa a grafito `#1d1b1c` | Pedido del 28/12/2026. Combina mejor con el rojo de la marca y con el cuero |
+| Rediseño: el maletín se traza a línea mientras carga | La espera muestra lo que viene, en su sitio, en lugar de un hueco |
 | En la sección 5 el maletín está más abajo y más lejos | Quedaba detrás del logo |
-| El selector de idioma y el botón van en una píldora blanca | Así cumplen AA sobre los ocho fondos, incluidos el rojo y el burdeos |
+| Cabecera e índice toman el color del texto de cada sección, salvo en la roja, donde van en casi negro | Sin la píldora blanca, así cumplen AA: el blanco sobre ese rojo da 4.1:1 y el casi negro, 4.8:1 |
+| El índice lateral son líneas con número, no pestañas de archivo | Rediseño del 28/12/2026. El actual se distingue por el largo de la línea, no solo por el color |
 | En vertical, la cámara calcula la distancia según el hueco que deja el texto | El objeto llena el espacio en cualquier teléfono y en los tres idiomas |
-
 | Textos, color y cámara esperan a las piezas | Con un scroll rápido, el título entraba encima del maletín. Ahora entra cuando el portfolio ya está en su sitio |
 | La cámara y el maletín siguen al portfolio, no al scroll | A cualquier velocidad hay sitio y nada se cruza |
 | El cierre mide 200vh, no 100vh | El recorrido termina a mitad de la última sección: con 100vh la tapa no tenía scroll para bajar |
 | El índice y los enlaces directos cortan con un fundido de 0.17 s | Recorrer cinco secciones de golpe mareaba y tardaba |
 | Cabecera e índice se duplican, ocultos para lectores de pantalla, mientras crece el círculo | Es lo que permite que cambien de color justo en su borde |
-
 | Hay una página plana para zoom alto, letra muy grande y pantallas diminutas | La composición fija no cabía y los textos se encimaban. WCAG pide que se pueda leer con zoom de 400 % |
 | En el teléfono apaisado, el índice va debajo de la cabecera y más compacto | Pisaba el botón y parte de los textos |
 | Al saltar con el índice, el foco va al título de la sección | El lector de pantalla dice a dónde se llegó |
-| Con el ahorro de datos del navegador no se muestra el video de inicio | Son 168 KB que esa persona pidió no gastar |
-
+| Con el ahorro de datos del navegador no se muestra el video de inicio | Son 77 KB que esa persona pidió no gastar |
 | En la primera visita, la escena se pide cuando el video ya puede reproducirse entero | Compitiendo por la red, el LCP pasaba de 1.7 a 3.4 s |
 | `x-default` apunta a `/en/`, no a la raíz | La raíz solo redirige y no se indexa. El inglés es el idioma de reserva |
 
@@ -150,7 +166,7 @@ Ninguna es descargada ni de terceros. El cuero, la tela y el latón son ruido pe
 |---|---|
 | La tapa, el cierre, la manija y los portfolios se mueven sobre sus ejes, sin cruces | Sí. `npm run test:model` mide el volumen real de intersección: cero en todo el recorrido, a tres velocidades, en los dos sentidos y con saltos al azar |
 | Cada herramienta tiene su portfolio, su color y su ángulo de cámara | Sí |
-| Los títulos se leen completos en los tres idiomas a 1440, 1024 y 390 px | Sí, medidos palabra por palabra. En la portada y en Job Fitness el objeto tapa una parte, como pide el diseño |
+| Los títulos se leen completos en los tres idiomas a 1440, 1024 y 390 px | Sí, medidos palabra por palabra. Ningún objeto tapa texto |
 | Volver atrás deja todo igual, y saltar con el índice no rompe la escena | Sí, comparado imagen contra imagen |
 | Contraste AA en las ocho secciones, incluida la cabecera | Sí. El blanco sobre el rojo de la sección 3 da 4.1:1 y solo se usa en texto grande o en negrita |
 | Sin errores en la consola ni enlaces fuera de `src/config.ts` | Sí |

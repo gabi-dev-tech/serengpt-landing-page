@@ -34,5 +34,5 @@ export const intro = {
   enabled: true,
   file: 'intro/serengpt-intro.mp4',
   /** Segundo en el que el logo ya está completo. */
-  end: 5.45,
+  end: 2.28,
 };

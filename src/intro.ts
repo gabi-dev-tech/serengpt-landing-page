@@ -6,10 +6,16 @@ import { intro } from './config';
 const LOGO = { x: 272 / 1280, y: 266 / 720, width: 736 / 1280 };
 const START_LIMIT = 2500;
 
-/** Termina cuando el video ya no necesita la red: entonces le toca a la escena. */
-export function playIntro(): Promise<void> {
+export interface Intro {
+  /** Se cumple cuando el video ya no necesita la red: entonces le toca a la escena. */
+  loaded: Promise<void>;
+  /** Se cumple cuando la portada empieza a verse. */
+  leaving: Promise<void>;
+}
+
+export function playIntro(): Intro {
   const html = document.documentElement;
-  if (!html.classList.contains('con-intro')) return Promise.resolve();
+  if (!html.classList.contains('con-intro')) return { loaded: Promise.resolve(), leaving: Promise.resolve() };
   const layer = document.getElementById('intro')!;
   const video = layer.querySelector('video')!;
   const skip = layer.querySelector('button')!;
@@ -23,6 +29,8 @@ export function playIntro(): Promise<void> {
   let finished = false;
   let ready = () => {};
   const loaded = new Promise<void>((done) => (ready = done));
+  let uncover = () => {};
+  const leaving = new Promise<void>((done) => (uncover = done));
 
   const close = () => {
     html.classList.remove('con-intro');
@@ -44,6 +52,8 @@ export function playIntro(): Promise<void> {
     }
     if (complete) layer.classList.add('completa');
     layer.classList.add('saliendo');
+    // El fondo del video tarda un poco en retirarse cuando el logo viaja.
+    setTimeout(uncover, complete ? 350 : 50);
     if (!complete) {
       setTimeout(close, 600);
       return;
@@ -67,8 +77,13 @@ export function playIntro(): Promise<void> {
   addEventListener('keydown', (e) => keys.includes(e.key) && finish(false), { signal });
   for (const type of ['wheel', 'touchmove'] as const) addEventListener(type, () => finish(false), { signal, passive: true });
   video.addEventListener('timeupdate', () => video.currentTime >= intro.end - 0.12 && finish(true), { signal });
-  // Dos cuadros después: el primero del video ya está en pantalla.
-  video.addEventListener('canplaythrough', () => requestAnimationFrame(() => requestAnimationFrame(ready)), { signal });
+  // Además de estar entero, tiene que verse: si la escena se pide antes, retrasa su primer cuadro.
+  const painted = () => requestAnimationFrame(() => requestAnimationFrame(ready));
+  video.addEventListener(
+    'canplaythrough',
+    () => ('requestVideoFrameCallback' in video ? video.requestVideoFrameCallback(painted) : painted()),
+    { signal },
+  );
   video.addEventListener('ended', () => finish(true), { signal });
   video.addEventListener('error', () => finish(false), { signal });
 
@@ -77,5 +92,5 @@ export function playIntro(): Promise<void> {
   signal.addEventListener('abort', () => clearTimeout(timer));
   video.src = video.dataset.src!;
   video.play().catch(() => finish(false));
-  return loaded;
+  return { loaded, leaving };
 }

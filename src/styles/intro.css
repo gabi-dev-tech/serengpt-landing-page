@@ -50,7 +50,7 @@
 }
 
 .intro-saltar:hover {
-  background: var(--border);
+  background: var(--map-neutral);
 }
 
 /* Mientras corre el video, la cabecera espera. El logo vuela por encima al terminar. */
@@ -64,4 +64,14 @@
 
 .con-intro .cabecera.volando .cabecera-logo {
   visibility: visible;
+}
+
+/* Idiomas, botón e índice aparecen cuando el logo ya llegó. */
+.cabecera .acciones,
+.indice {
+  transition: opacity 0.4s;
+}
+
+.con-intro :is(.acciones, .indice) {
+  opacity: 0;
 }

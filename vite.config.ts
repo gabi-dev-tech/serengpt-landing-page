@@ -40,7 +40,7 @@ function pageImages(): Plugin {
       server.middlewares.use('/__imagenes', (request, response) => {
         const file = (request.url ?? '').slice(1);
         const local = /^(::1|(::ffff:)?127\.0\.0\.1)$/.test(request.socket.remoteAddress ?? '');
-        const known = /^(reserva\.json|apple-touch-icon\.png|compartir\/(es|fr|en)\.jpg|reserva\/((es|fr|en)\/)?[1-8]-(ancha|alta)\.webp)$/.test(file);
+        const known = /^(reserva\.json|plano\.json|apple-touch-icon\.png|compartir\/(es|fr|en)\.jpg|reserva\/((es|fr|en)\/)?[1-8]-(ancha|alta)\.webp)$/.test(file);
         if (request.method !== 'POST' || !local || !known) {
           response.statusCode = 403;
           response.end('No permitido');

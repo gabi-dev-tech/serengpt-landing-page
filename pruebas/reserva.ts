@@ -12,8 +12,10 @@ import { sections, type SectionScene } from '../src/scene/sections';
 import { assembly } from '../src/scene/spec';
 import { Stage } from '../src/scene/stage';
 import { applyScore, readingX } from '../src/sections/score';
+import { blueprint } from './plano';
 
 const button = document.getElementById('generar') as HTMLButtonElement;
+const drawingButton = document.getElementById('generar-plano') as HTMLButtonElement;
 const status = document.getElementById('estado')!;
 const samples = document.getElementById('muestras')!;
 const texts = { es, fr, en };
@@ -104,34 +106,39 @@ async function picture(source: string): Promise<HTMLImageElement> {
   return image;
 }
 
-/** Imagen para compartir: la portada, con el título detrás del maletín. */
+/** Imagen para compartir: la portada, con el maletín más cerca para que se vea bien en una miniatura. */
 async function share(language: Language, briefcase: HTMLCanvasElement): Promise<HTMLCanvasElement> {
   const { width, height } = SHARE;
+  const margin = 64;
   const out = document.createElement('canvas');
   Object.assign(out, SHARE);
   const ctx = out.getContext('2d')!;
   ctx.fillStyle = sections[0].background;
   ctx.fillRect(0, 0, width, height);
-  const [first, second] = texts[language].sections.home.title[0];
+  ctx.imageSmoothingQuality = 'high';
+  const box = bounds(briefcase, 235);
+  const scale = 400 / box.height;
+  ctx.drawImage(
+    briefcase,
+    width - margin - (box.x + box.width) * scale,
+    height / 2 - (box.y + box.height / 2) * scale,
+    briefcase.width * scale,
+    briefcase.height * scale,
+  );
+  const lines = texts[language].sections.home.title[0];
   const setSize = (size: number) => {
-    ctx.font = `700 ${size}px Manrope`;
-    ctx.letterSpacing = `${-0.045 * size}px`;
+    ctx.font = `500 ${size}px Manrope`;
+    ctx.letterSpacing = `${-0.04 * size}px`;
   };
   setSize(100);
-  // La primera línea termina donde empieza el maletín: si se tapa la última letra, no se entiende la palabra.
-  const size = Math.min(208, (100 * 690) / ctx.measureText(first).width, (100 * 820) / ctx.measureText(second).width);
+  const size = Math.min(128, (100 * 560) / Math.max(...lines.map((line) => ctx.measureText(line).width)));
   setSize(size);
   ctx.fillStyle = sections[0].text;
-  ctx.fillText(first, 56, 128 + size * 0.78);
-  ctx.textAlign = 'right';
-  ctx.fillText(second, width - 60, height - 58);
-  ctx.imageSmoothingQuality = 'high';
-  // Un poco más arriba y a la derecha que en la portada: en una miniatura el título tiene que leerse entero.
-  ctx.drawImage(briefcase, 74, -34, width, height);
+  lines.forEach((line, i) => ctx.fillText(line, margin - size * 0.03, height - margin - (lines.length - 1 - i) * size));
   // El logo trae el nombre en blanco; sobre este fondo va en tinta.
   const svg = (await (await fetch('/marca/logo.svg')).text()).replace(/fill="#(fff|ffffff)"/g, `fill="${sections[0].text}"`);
   const logo = await picture(`data:image/svg+xml,${encodeURIComponent(svg)}`);
-  ctx.drawImage(logo, 60, 44, 230, (230 * logo.naturalHeight) / logo.naturalWidth);
+  ctx.drawImage(logo, margin, 52, 230, (230 * logo.naturalHeight) / logo.naturalWidth);
   return out;
 }
 
@@ -149,12 +156,27 @@ async function icon(): Promise<HTMLCanvasElement> {
   return out;
 }
 
+/** Dibujo a línea del maletín para la carga. Hay que rehacerlo si cambia el modelo o la cámara de la portada. */
+async function generateBlueprint(): Promise<void> {
+  status.textContent = 'Dibujo de la carga…';
+  await new Promise((next) => setTimeout(next));
+  const stage = new Stage(document.createElement('canvas'));
+  await stage.load('/models/maletin.glb');
+  const plan = blueprint(stage);
+  const text = JSON.stringify(plan);
+  await save('plano.json', new Blob([text]));
+  stage.renderer.dispose();
+  stage.renderer.forceContextLoss();
+  status.textContent = `Dibujo guardado: ${plan.strokes.length} trazos, ${Math.round(text.length / 1024)} KB.`;
+}
+
 async function generate(): Promise<void> {
+  await generateBlueprint();
   samples.replaceChildren();
   const placement: Record<number, number[]> = {};
   let files = 0;
   let bytes = 0;
-  await Promise.all([document.fonts.load('700 16px Manrope'), document.fonts.load('600 16px Manrope')]);
+  await Promise.all([500, 600, 700].map((weight) => document.fonts.load(`${weight} 16px Manrope`)));
   for (const language of languages) {
     const canvas = document.createElement('canvas');
     const stage = new Stage(canvas);
@@ -234,14 +256,16 @@ async function generate(): Promise<void> {
   status.textContent = `${files} imágenes guardadas, ${Math.round(bytes / 1024)} KB en total.`;
 }
 
-button.addEventListener('click', async () => {
-  button.disabled = true;
+const run = (work: () => Promise<void>) => async () => {
+  button.disabled = drawingButton.disabled = true;
   try {
-    await generate();
+    await work();
     document.documentElement.dataset.listo = '';
   } catch (error) {
     console.error(error);
     status.textContent = `No se pudo: ${(error as Error).message}`;
   }
-  button.disabled = false;
-});
+  button.disabled = drawingButton.disabled = false;
+};
+button.addEventListener('click', run(generate));
+drawingButton.addEventListener('click', run(generateBlueprint));
