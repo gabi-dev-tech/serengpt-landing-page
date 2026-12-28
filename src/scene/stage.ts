@@ -1,10 +1,11 @@
 // Dibuja la escena: modelo, materiales, luz y desenfoque. No sabe nada del scroll.
 import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer, type Material, type Object3D } from 'three';
 import { Backdrop, LAYER_BACK, LAYER_FRONT } from './backdrop';
+import { breathe } from './breathe';
 import { Choreography } from './choreography';
 import { Joints, outId } from './joints';
 import { createMaterials, createSurfaceUniforms } from './materials';
-import { loadRig, type Rig } from './rig';
+import { loadRig, type Model, type Rig } from './rig';
 import { sections, type SectionScene } from './sections';
 import { assembly } from './spec';
 import { Studio } from './studio';
@@ -15,8 +16,8 @@ export class Stage {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(32, 1, 0.05, 40);
   readonly joints = new Joints();
-  readonly studio: Studio;
-  readonly materials: (name: string) => Material;
+  studio!: Studio;
+  materials!: (name: string) => Material;
   readonly backdrop: Backdrop;
   /** Luz: de una sección a otra. */
   mood: { from: SectionScene; to: SectionScene; t: number } = { from: sections[0], to: sections[0], t: 1 };
@@ -37,13 +38,19 @@ export class Stage {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.renderer.autoClear = false;
-    this.studio = new Studio(this.renderer, this.scene);
-    this.materials = createMaterials(createTextures(this.renderer), this.surface);
     this.backdrop = new Backdrop(this.renderer);
   }
 
-  async load(url: string): Promise<void> {
-    this.rig = await loadRig(url);
+  async load(model: Model): Promise<void> {
+    // El modelo llega mientras se preparan la luz y los materiales.
+    const rig = loadRig(model);
+    rig.catch(() => {});
+    await breathe();
+    this.studio = new Studio(this.renderer, this.scene);
+    await breathe();
+    this.materials = createMaterials(createTextures(this.renderer), this.surface);
+    this.rig = await rig;
+    await breathe();
     this.rig.setMaterials(this.materials);
     this.choreography = new Choreography(this.rig, this.joints);
     this.scene.add(this.rig.root);

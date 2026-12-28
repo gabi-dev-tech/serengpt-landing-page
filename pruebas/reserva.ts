@@ -1,4 +1,4 @@
-// Dibuja cada sección con la escena real, recorta lo que sobra y guarda las imágenes en public/reserva.
+// Dibuja cada sección con la escena real, recorta lo que sobra y guarda las imágenes en public/.
 // El guardado lo hace el servidor de desarrollo (ver vite.config.ts).
 import type { Area } from '../src/page/area';
 import { languages, type Language } from '../src/config';
@@ -16,6 +16,7 @@ import { applyScore, readingX } from '../src/sections/score';
 const button = document.getElementById('generar') as HTMLButtonElement;
 const status = document.getElementById('estado')!;
 const samples = document.getElementById('muestras')!;
+const texts = { es, fr, en };
 const art = { es: es.art, fr: fr.art, en: en.art } as unknown as Record<Language, Art>;
 
 /** Encuadre de 16:9 y margen que se dibuja alrededor, para pantallas de otra proporción. */
@@ -27,6 +28,9 @@ const OBJECT: Area = { left: 550, top: 550, right: 1250, bottom: 1250 };
 const QUALITY = 0.6;
 /** Las horizontales se guardan un poco más chicas de lo que se dibujan: el tejido queda más limpio y pesan menos. */
 const REDUCE = 0.8;
+/** Medida que esperan los chats y las redes. */
+const SHARE = { width: 1200, height: 630 };
+const ICON = 180;
 
 interface Box {
   x: number;
@@ -75,12 +79,12 @@ function feather(image: HTMLCanvasElement, margin: number): void {
 }
 
 async function save(file: string, body: Blob): Promise<void> {
-  const answer = await fetch(`/__reserva/${file}`, { method: 'POST', body });
+  const answer = await fetch(`/__imagenes/${file}`, { method: 'POST', body });
   if (!answer.ok) throw new Error(`${file}: ${answer.status} ${await answer.text()}`);
 }
 
-async function publish(file: string, image: HTMLCanvasElement, section: SectionScene): Promise<number> {
-  const blob = await new Promise<Blob>((done) => image.toBlob((b) => done(b!), 'image/webp', QUALITY));
+async function publish(file: string, image: HTMLCanvasElement, section: SectionScene, type = 'image/webp', quality = QUALITY): Promise<number> {
+  const blob = await new Promise<Blob>((done) => image.toBlob((b) => done(b!), type, quality));
   await save(file, blob);
   const item = document.createElement('li');
   item.style.setProperty('--fondo', section.background);
@@ -93,6 +97,58 @@ async function publish(file: string, image: HTMLCanvasElement, section: SectionS
   return blob.size;
 }
 
+async function picture(source: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = source;
+  await image.decode();
+  return image;
+}
+
+/** Imagen para compartir: la portada, con el título detrás del maletín. */
+async function share(language: Language, briefcase: HTMLCanvasElement): Promise<HTMLCanvasElement> {
+  const { width, height } = SHARE;
+  const out = document.createElement('canvas');
+  Object.assign(out, SHARE);
+  const ctx = out.getContext('2d')!;
+  ctx.fillStyle = sections[0].background;
+  ctx.fillRect(0, 0, width, height);
+  const [first, second] = texts[language].sections.home.title[0];
+  const setSize = (size: number) => {
+    ctx.font = `700 ${size}px Manrope`;
+    ctx.letterSpacing = `${-0.045 * size}px`;
+  };
+  setSize(100);
+  // La primera línea termina donde empieza el maletín: si se tapa la última letra, no se entiende la palabra.
+  const size = Math.min(208, (100 * 690) / ctx.measureText(first).width, (100 * 820) / ctx.measureText(second).width);
+  setSize(size);
+  ctx.fillStyle = sections[0].text;
+  ctx.fillText(first, 56, 128 + size * 0.78);
+  ctx.textAlign = 'right';
+  ctx.fillText(second, width - 60, height - 58);
+  ctx.imageSmoothingQuality = 'high';
+  // Un poco más arriba y a la derecha que en la portada: en una miniatura el título tiene que leerse entero.
+  ctx.drawImage(briefcase, 74, -34, width, height);
+  // El logo trae el nombre en blanco; sobre este fondo va en tinta.
+  const svg = (await (await fetch('/marca/logo.svg')).text()).replace(/fill="#(fff|ffffff)"/g, `fill="${sections[0].text}"`);
+  const logo = await picture(`data:image/svg+xml,${encodeURIComponent(svg)}`);
+  ctx.drawImage(logo, 60, 44, 230, (230 * logo.naturalHeight) / logo.naturalWidth);
+  return out;
+}
+
+/** Icono para la pantalla de inicio del teléfono: el símbolo en blanco sobre el rojo de la marca. */
+async function icon(): Promise<HTMLCanvasElement> {
+  const svg = (await (await fetch('/favicon.svg')).text()).replace('#e44230', '#ffffff').replace('<svg ', '<svg width="650" height="650" ');
+  const symbol = await picture(`data:image/svg+xml,${encodeURIComponent(svg)}`);
+  const out = document.createElement('canvas');
+  out.width = out.height = ICON;
+  const ctx = out.getContext('2d')!;
+  ctx.fillStyle = sections[2].background;
+  ctx.fillRect(0, 0, ICON, ICON);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(symbol, ICON * 0.18, ICON * 0.18, ICON * 0.64, ICON * 0.64);
+  return out;
+}
+
 async function generate(): Promise<void> {
   samples.replaceChildren();
   const placement: Record<number, number[]> = {};
@@ -103,7 +159,7 @@ async function generate(): Promise<void> {
     const canvas = document.createElement('canvas');
     const stage = new Stage(canvas);
     await stage.load('/models/maletin.glb');
-    const content = new Content(stage.rig, art[language]);
+    const content = await Content.create(stage.rig, art[language]);
     const { joints, choreography, rig } = stage;
     /** Dibuja y copia: el lienzo de WebGL se borra solo al terminar el cuadro. */
     const shoot = () => {
@@ -141,7 +197,7 @@ async function generate(): Promise<void> {
         box.width / width,
         box.width / box.height,
       ].map((v) => Number(v.toFixed(4)));
-      bytes += await publish(`${folder}${id}-ancha.webp`, crop(full, box, REDUCE), section);
+      bytes += await publish(`reserva/${folder}${id}-ancha.webp`, crop(full, box, REDUCE), section);
 
       // Vertical: solo el objeto, para ponerlo debajo del texto. El maletín se va lejos, con su sombra.
       const usual = section.tall;
@@ -159,8 +215,17 @@ async function generate(): Promise<void> {
       const around = { x: solid.x - margin, y: solid.y - margin, width: solid.width + 2 * margin, height: solid.height + 2 * margin };
       const tall = crop(square, around);
       feather(tall, margin * 0.9);
-      bytes += await publish(`${folder}${id}-alta.webp`, tall, section);
+      bytes += await publish(`reserva/${folder}${id}-alta.webp`, tall, section);
       files += 2;
+
+      if (id !== 1) continue;
+      pose(false);
+      stage.resize(SHARE.width, SHARE.height, 2);
+      applyShot(stage.camera, wideShot(camera, SHARE.width / SHARE.height), SHARE.width, SHARE.height);
+      const briefcase = shoot();
+      for (const l of languages) await publish(`compartir/${l}.jpg`, await share(l, briefcase), section, 'image/jpeg', 0.88);
+      await publish('apple-touch-icon.png', await icon(), section, 'image/png');
+      files += languages.length + 1;
     }
     stage.renderer.dispose();
     stage.renderer.forceContextLoss();

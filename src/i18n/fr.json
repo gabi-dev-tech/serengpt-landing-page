@@ -2,6 +2,7 @@
   "meta": {
     "title": "SerenGPT | Travaillez en Suisse",
     "description": "Cinq outils pour trouver un emploi en Suisse, réunis au même endroit : profil, CV, matchs, Job Fitness et marché du travail.",
+    "imageAlt": "Mallette en cuir marron fermée, devant le titre « Travaillez en Suisse ».",
     "locale": "fr_CH"
   },
   "ui": {

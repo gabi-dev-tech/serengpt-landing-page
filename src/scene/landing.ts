@@ -4,10 +4,12 @@ import { MathUtils, Vector3 } from 'three';
 import { freeArea } from '../page/area';
 import { Playhead } from '../sections/playhead';
 import { applyScore, readingX, wipeAt } from '../sections/score';
+import { breathe } from './breathe';
 import { viewOf } from './choreography';
 import { Content, type Art } from './content';
 import { applyShot, copyShot, emptyShot, isTall, orbit, tallShot, travel, wideShot, type Shot } from './framing';
 import { contentId, flapId } from './joints';
+import type { Model } from './rig';
 import { hubs, sections } from './sections';
 import { assembly } from './spec';
 import { Stage } from './stage';
@@ -43,11 +45,11 @@ const TABS: [node: string, x: number, y: number][] = [
   ['portfolio_5_marco', 38, 37.3],
 ];
 
-export async function createLanding(canvas: HTMLCanvasElement, model: string, art: Art): Promise<Landing> {
+export async function createLanding(canvas: HTMLCanvasElement, model: Model, art: Art): Promise<Landing> {
   const stage = new Stage(canvas);
   await Promise.all([stage.load(model), document.fonts.load('700 16px Manrope'), document.fonts.load('600 16px Manrope')]);
   const { joints, choreography, renderer } = stage;
-  const content = new Content(stage.rig, art);
+  const content = await Content.create(stage.rig, art);
   const pinned = new URLSearchParams(location.search).get('calidad') === 'alta';
 
   /** Posición del scroll. */
@@ -286,11 +288,15 @@ export async function createLanding(canvas: HTMLCanvasElement, model: string, ar
 
   // Compila materiales y sube texturas antes de mostrar nada, para que el primer portfolio no trabe.
   landing.layout();
+  await breathe();
   applyScore(joints, readingX(3));
   joints.snap();
   choreography.place();
   for (const p of assembly.portfolios) content.set(p.id, 1, true);
   await renderer.compileAsync(stage.scene, stage.camera);
-  for (const t of content.textures()) renderer.initTexture(t);
+  for (const t of content.textures()) {
+    renderer.initTexture(t);
+    await breathe();
+  }
   return landing;
 }

@@ -21,6 +21,7 @@ import {
   type Texture,
 } from 'three';
 import { LAYER_BACK } from './backdrop';
+import { breathe } from './breathe';
 import type { Rig } from './rig';
 
 export interface Art {
@@ -468,11 +469,18 @@ function market(rig: Rig, art: Art): Piece {
 }
 
 export class Content {
-  private readonly pieces: Piece[];
   private readonly last: number[] = [];
 
-  constructor(rig: Rig, art: Art) {
-    this.pieces = [profile, resume, jobs, fitness, market].map((build) => build(rig, art));
+  static async create(rig: Rig, art: Art): Promise<Content> {
+    const pieces: Piece[] = [];
+    for (const build of [profile, resume, jobs, fitness, market]) {
+      pieces.push(build(rig, art));
+      await breathe();
+    }
+    return new Content(pieces);
+  }
+
+  private constructor(private readonly pieces: Piece[]) {
     // Son añadidos: no cambian de material con el resto del modelo.
     for (const g of this.pieces.flatMap((p) => p.groups))
       g.traverse((o) => {

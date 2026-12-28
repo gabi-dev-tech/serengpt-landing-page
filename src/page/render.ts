@@ -1,7 +1,7 @@
 // Escribe el HTML completo de cada idioma. Se ejecuta al compilar, no en el navegador.
 import fs from 'node:fs';
 import path from 'node:path';
-import { intro, languageNames, languages, links, site, type Language, type LinkKey } from '../config';
+import { fallbackLanguage, intro, languageNames, languages, links, site, type Language, type LinkKey } from '../config';
 import { READING } from '../sections/reading';
 import widths from './manrope-700.json';
 import { FLAT, SLOW_KEY, STILL } from './modes';
@@ -10,7 +10,7 @@ import reserves from './reserva.json';
 export type SectionKey = 'home' | 'open' | 'profile' | 'cv' | 'matches' | 'jobFitness' | 'jobMarket' | 'end';
 
 interface Strings {
-  meta: { title: string; description: string; locale: string };
+  meta: { title: string; description: string; imageAlt: string; locale: string };
   ui: Record<'skip' | 'language' | 'tools' | 'cta' | 'skipIntro' | 'home' | 'privacy' | 'contact' | 'rights', string>;
   /** `title` trae uno o dos cortes de línea: el segundo es para pantallas verticales. */
   sections: Record<SectionKey, { title: string[][]; text: string }>;
@@ -86,6 +86,35 @@ function reserve(section: number, tool: boolean, language: Language, base: strin
   return `--ancha:url(${file('ancha')});--alta:url(${file('alta')});--ix:${x};--iy:${y};--iw:${w};--ir:${ratio}`;
 }
 
+/** Lo que un buscador puede leer sin interpretar la página. Solo datos que ya están en ella. */
+function structuredData(t: Strings, language: Language, page: string, home: string): string {
+  const organization = { '@type': 'Organization', '@id': `${home}#organizacion`, name: 'SerenGPT', url: home, logo: `${home}apple-touch-icon.png` };
+  const website = { '@type': 'WebSite', '@id': `${home}#sitio`, name: 'SerenGPT', url: home, inLanguage: languages, publisher: { '@id': organization['@id'] } };
+  const webpage = {
+    '@type': 'WebPage',
+    '@id': page,
+    url: page,
+    name: t.meta.title,
+    description: t.meta.description,
+    inLanguage: language,
+    isPartOf: { '@id': website['@id'] },
+    primaryImageOfPage: `${home}compartir/${language}.jpg`,
+  };
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, website, webpage] }).replace(/</g, '\\u003c');
+}
+
+/** Mapa del sitio con las tres versiones y su equivalencia. */
+export function renderSitemap(base: string): string {
+  const address = (l: Language) => `${site}${base}${l}/`;
+  const others = [...languages.map((l) => [l, address(l)]), ['x-default', address(fallbackLanguage)]]
+    .map(([l, href]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${href}"/>`)
+    .join('\n');
+  const urls = languages.map((l) => `  <url>\n    <loc>${address(l)}</loc>\n${others}\n  </url>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`;
+}
+
+export const renderRobots = (base: string) => `User-agent: *\nAllow: /\n\nSitemap: ${site}${base}sitemap.xml\n`;
+
 export function renderPage(root: string, language: Language, base: string): string {
   const t = JSON.parse(fs.readFileSync(path.join(root, `src/i18n/${language}.json`), 'utf8')) as Strings;
   const href = (key: LinkKey) => escape(links[key](language));
@@ -115,6 +144,13 @@ export function renderPage(root: string, language: Language, base: string): stri
     return `<section class="seccion${i === 0 ? ' activa' : ''}" data-id="${s.id}" data-seccion="${i + 1}"${link} style="${style};${reserve(i + 1, !!s.tool, language, base)}">${anchor}${layers}</section>`;
   });
 
+  const home = `${site}${base}`;
+  const page = `${home}${language}/`;
+  const locales = languages
+    .filter((l) => l !== language)
+    .map((l) => (JSON.parse(fs.readFileSync(path.join(root, `src/i18n/${l}.json`), 'utf8')) as Strings).meta.locale)
+    .map((locale) => `<meta property="og:locale:alternate" content="${locale}">`)
+    .join('\n');
   const alternates = languages.map((l) => `<link rel="alternate" hreflang="${l}" href="${site}${base}${l}/">`).join('');
   const switcher = languages
     .map(
@@ -139,16 +175,25 @@ export function renderPage(root: string, language: Language, base: string): stri
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${escape(t.meta.title)}</title>
 <meta name="description" content="${escape(t.meta.description)}">
-<link rel="canonical" href="${site}${base}${language}/">
-${alternates}<link rel="alternate" hreflang="x-default" href="${site}${base}">
+<link rel="canonical" href="${page}">
+${alternates}<link rel="alternate" hreflang="x-default" href="${home}${fallbackLanguage}/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SerenGPT">
 <meta property="og:title" content="${escape(t.meta.title)}">
 <meta property="og:description" content="${escape(t.meta.description)}">
-<meta property="og:url" content="${site}${base}${language}/">
+<meta property="og:url" content="${page}">
 <meta property="og:locale" content="${t.meta.locale}">
+${locales}
+<meta property="og:image" content="${home}compartir/${language}.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${escape(t.meta.imageAlt)}">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f6f3">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script type="application/ld+json">${structuredData(t, language, page, home)}</script>
 <link rel="preload" href="/fonts/Manrope-Variable-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>${early}</script>
 <link rel="stylesheet" href="/src/styles/page.css">

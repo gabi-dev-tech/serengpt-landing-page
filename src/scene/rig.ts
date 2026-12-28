@@ -15,6 +15,7 @@ import {
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { breathe } from './breathe';
 import { flapId, outId, type Joints } from './joints';
 import { portfolioMatrix, type Pose } from './path';
 import { assembly } from './spec';
@@ -122,8 +123,13 @@ async function printThree(rig: Rig): Promise<void> {
   rig.node('p3_superior_marco').add(label);
 }
 
-export async function loadRig(url: string): Promise<Rig> {
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+/** El modelo, por su dirección o ya pedido. */
+export type Model = string | Promise<ArrayBuffer>;
+
+export async function loadRig(model: Model): Promise<Rig> {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const gltf = await (typeof model === 'string' ? loader.loadAsync(model) : loader.parseAsync(await model, ''));
+  await breathe();
   const rig = new Rig(gltf.scene as Group);
   await printThree(rig);
   return rig;

@@ -4,7 +4,7 @@ import { FLAT, SLOW_KEY, STILL, type Mode } from './page/modes';
 import type { Landing } from './scene/landing';
 import { readingX } from './sections/reading';
 
-playIntro();
+const introLoaded = playIntro();
 
 const html = document.documentElement;
 const sections = [...document.querySelectorAll<HTMLElement>('.seccion')];
@@ -73,9 +73,16 @@ function giveUp(reason: unknown): void {
 
 function requestScene(): void {
   scene ??= (async () => {
+    await introLoaded;
+    // El modelo se pide a la vez que el código que lo dibuja: el maletín aparece antes.
+    const model = fetch(`${import.meta.env.BASE_URL}models/maletin.glb`).then((answer) => {
+      if (!answer.ok) throw new Error(`El modelo no llegó: ${answer.status}`);
+      return answer.arrayBuffer();
+    });
+    model.catch(() => {});
     const { createLanding } = await import('./scene/landing');
     const art = JSON.parse(document.getElementById('ilustraciones')!.textContent!);
-    const landing = await createLanding(canvas, `${import.meta.env.BASE_URL}models/maletin.glb`, art);
+    const landing = await createLanding(canvas, model, art);
     landing.onTrouble((what) => {
       if (what === 'perdida') return recover(landing);
       try {
@@ -177,6 +184,8 @@ function startJourney(): () => void {
   void (async () => {
     const { Journey } = await import('./sections/journey');
     await document.fonts.ready;
+    // Evaluar GSAP y medir los textos van en tareas separadas.
+    await new Promise((next) => setTimeout(next));
     if (signal.aborted) return;
     const journey = new Journey(sections, { settle });
     stop = () => journey.stop();

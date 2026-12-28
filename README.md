@@ -2,7 +2,7 @@
 
 Landing inmersiva con three.js. Sigue `PROMPT.md` y se construye por fases.
 
-**Estado:** fase 5 de 6 terminada. La página está completa en español, francés e inglés, animada con el scroll, y revisada en móvil y accesibilidad. Falta el ajuste final (6).
+**Estado:** las seis fases están terminadas. No está publicada. Antes de hacerlo, mira «Pendiente» y «Publicar».
 
 ## Comandos
 
@@ -23,7 +23,7 @@ Las direcciones de la landing son `/es/`, `/fr/` y `/en/`. Las páginas de prueb
 | Página | Para qué | Opciones en la dirección |
 |---|---|---|
 | `/pruebas/aspecto.html` | Ver materiales y luz en los ocho encuadres. Flechas o botones para cambiar | `?seccion=1..8`, `&zoom=3`, `&mira=x,y,z` |
-| `/pruebas/reserva.html` | Volver a generar las imágenes de reserva y guardarlas en `public/reserva/` | |
+| `/pruebas/reserva.html` | Volver a generar las imágenes de reserva, las de compartir y el icono de teléfono. Se guardan solas en `public/` | |
 | `/pruebas/modelo.html` | Mover la tapa, el cierre y cada solapa | `?vista=cerrado\|abierto\|ranuras\|medio\|desplegado\|trasera`, `&portfolio=1..5`, `&mascaras`, `&quieto` |
 
 Para probar en el teléfono: `npm run dev -- --host` y abre en él la dirección «Network», con los dos equipos en la misma red.
@@ -41,14 +41,15 @@ La elección se hace antes de pintar y se repite si algo cambia: girar el teléf
 | Quieto, con imágenes | Sin WebGL, si el modelo no carga, si la tarjeta gráfica se pierde tres veces o si no llega a 10 cuadros por segundo con la calidad mínima | Lo mismo, con una imagen fija por sección |
 | Plano | Sin JavaScript, zoom de 300 % o más, letra del teléfono muy agrandada, estilos de lectura propios o pantallas diminutas | Un documento normal: texto e imagen, sin nada fijo |
 
-Las imágenes de reserva salen de la propia escena. El navegador solo las descarga si las necesita. **Hay que generarlas de nuevo si cambia el modelo, la luz, un encuadre o los textos de las ilustraciones (`art`):** `npm run dev`, abre `/pruebas/reserva.html` y pulsa el botón.
+Las imágenes de reserva salen de la propia escena. El navegador solo las descarga si las necesita. **Hay que generarlas de nuevo si cambia el modelo, la luz, un encuadre, el título de la portada o los textos de las ilustraciones (`art`):** `npm run dev`, abre `/pruebas/reserva.html` y pulsa el botón. El mismo botón rehace las imágenes para compartir (`public/compartir/`).
 
 ## Qué se cambia y dónde
 
 - **Enlaces:** `src/config.ts`. Hay una clave por enlace y por herramienta.
 - **Textos:** `src/i18n/es.json`, `fr.json` y `en.json`. Incluyen los textos de las ilustraciones (`art`). El tamaño de los títulos se recalcula solo al compilar.
 - **Ritmo del recorrido:** los altos de cada sección son `--largo` en `src/styles/page.css`. Qué hace cada pieza en cada tramo está en `WINDOWS`, en `src/sections/score.ts`.
-- **Dominio:** `site` en `src/config.ts`. Se usa en `canonical` y `hreflang`.
+- **Dominio:** `site` en `src/config.ts`. Se usa en `canonical`, `hreflang`, la imagen para compartir, `sitemap.xml` y `robots.txt`.
+- **Título, descripción y texto de la imagen para compartir:** `meta` en cada archivo de `src/i18n`.
 - **Video de inicio:** `intro` en `src/config.ts`. Con `enabled: false` se apaga. Para volver a verlo, borra `serengpt-intro` del almacenamiento del navegador o abre una ventana privada.
 - **Subcarpeta:** si no se publica en la raíz, compila con la variable `BASE=/carpeta/`.
 
@@ -56,7 +57,7 @@ Las imágenes de reserva salen de la propia escena. El navegador solo las descar
 
 | Archivo | Qué hace |
 |---|---|
-| `src/page/render.ts` | Escribe el HTML de cada idioma al compilar |
+| `src/page/render.ts` | Escribe el HTML de cada idioma al compilar, con sus metadatos, y también `sitemap.xml` y `robots.txt` |
 | `src/styles/page.css` | Composición de las ocho secciones, cabecera, índice y pie |
 | `src/main.ts` | Elige el modo, carga la escena, lleva la sección activa, el índice y el teclado |
 | `src/page/modes.ts` | Los tres modos y cuándo toca cada uno |
@@ -81,6 +82,7 @@ Las imágenes de reserva salen de la propia escena. El navegador solo las descar
 | `src/scene/studio.ts` | Paneles de luz, luces directas y sombra de contacto |
 | `src/scene/sections.ts` | Cámara, poses, colores y luz de las ocho secciones |
 | `src/scene/stage.ts` | Junta todo lo anterior y dibuja |
+| `src/scene/breathe.ts` | Pausas entre los pasos de la carga, para que la página responda mientras se prepara la escena |
 
 ## Cifras medidas
 
@@ -90,12 +92,18 @@ Las imágenes de reserva salen de la propia escena. El navegador solo las descar
 | Texturas | 400 KB | 0 KB, se generan al cargar |
 | JavaScript, comprimido | 260 KB | 244 KB: 4 iniciales; 47 del recorrido, con GSAP, y 193 de la escena se piden después del primer pintado |
 | Imágenes de reserva | | 0.4 MB en vertical y 0.7 MB en horizontal, solo si no hay escena 3D |
-| Accesibilidad en Lighthouse, móvil | 95 | 100 en los tres idiomas |
+| Imagen para compartir | | 3 de unos 65 KB, 1200 × 630 |
+| LCP, móvil 4G simulado | 2.0 s | 1.7 s |
+| CLS | 0.05 | 0 |
+| Lighthouse móvil: accesibilidad, buenas prácticas y SEO | 95 | 100, 100 y 100 en los tres idiomas |
+| Lighthouse móvil: rendimiento | 85 | Entre 85 y 92, **con una tarjeta gráfica simulada e instantánea** (ver abajo) |
 | Video de inicio | | 168 KB, solo en la primera visita |
 | Primera carga completa | 1.2 MB | 0.8 MB |
 | Dibujos con la página quieta | 0 | 0 |
 | Triángulos | unos 40 000 | 40 078 |
 | Diferencia entre el GLB y los STL | | 0.007 mm como máximo |
+
+El rendimiento se midió en un servidor sin tarjeta gráfica, sustituyéndola por una que no tarda nada. Es la parte que depende del código de la página. Una tarjeta real suma su propio tiempo, así que la cifra que vale es la de un equipo de verdad: `npm run build`, `npm run preview` y, en Chrome, Herramientas para desarrolladores > Lighthouse > Móvil.
 
 ## Texturas
 
@@ -133,10 +141,34 @@ Ninguna es descargada ni de terceros. El cuero, la tela y el latón son ruido pe
 | Al saltar con el índice, el foco va al título de la sección | El lector de pantalla dice a dónde se llegó |
 | Con el ahorro de datos del navegador no se muestra el video de inicio | Son 168 KB que esa persona pidió no gastar |
 
+| En la primera visita, la escena se pide cuando el video ya puede reproducirse entero | Compitiendo por la red, el LCP pasaba de 1.7 a 3.4 s |
+| `x-default` apunta a `/en/`, no a la raíz | La raíz solo redirige y no se indexa. El inglés es el idioma de reserva |
+
+## Revisión final (PROMPT.md, sección 12)
+
+| Punto | Resultado |
+|---|---|
+| La tapa, el cierre, la manija y los portfolios se mueven sobre sus ejes, sin cruces | Sí. `npm run test:model` mide el volumen real de intersección: cero en todo el recorrido, a tres velocidades, en los dos sentidos y con saltos al azar |
+| Cada herramienta tiene su portfolio, su color y su ángulo de cámara | Sí |
+| Los títulos se leen completos en los tres idiomas a 1440, 1024 y 390 px | Sí, medidos palabra por palabra. En la portada y en Job Fitness el objeto tapa una parte, como pide el diseño |
+| Volver atrás deja todo igual, y saltar con el índice no rompe la escena | Sí, comparado imagen contra imagen |
+| Contraste AA en las ocho secciones, incluida la cabecera | Sí. El blanco sobre el rojo de la sección 3 da 4.1:1 y solo se usa en texto grande o en negrita |
+| Sin errores en la consola ni enlaces fuera de `src/config.ts` | Sí |
+| Presupuesto de la sección 10 | Sí, salvo los cuadros por segundo y el rendimiento con una tarjeta gráfica real, que faltan medir |
+| `npm run build` funciona desde cero y `dist/` se ve igual que en desarrollo | Sí, comparado imagen contra imagen |
+
+## Publicar
+
+`dist/` sirve en cualquier hosting estático. Conviene:
+
+1. **Revisar el dominio.** `site` dice `https://serengpt.ai`, y la landing usa `/es/`, `/fr/` y `/en/`. Si la app ya usa esas direcciones, hay que decidir dónde va cada una antes de subir nada.
+2. **Juntar `robots.txt` y `sitemap.xml`** con los que ya tenga el dominio. No subas estos encima. En una subcarpeta, `robots.txt` no tiene efecto.
+3. **Activar la compresión** (gzip o brotli) para HTML, CSS, JS y SVG, y guardar en caché por un año lo que está en `assets/`.
+4. **Comprobar la imagen para compartir** pegando el enlace en un chat. Solo funciona con la página ya publicada, porque la dirección es absoluta.
+
 ## Pendiente
 
 - Medir la fluidez en equipos reales: 60 cuadros por segundo en escritorio y 45 en móvil.
-
-- Revisión del francés y el inglés por una persona, incluidos los textos nuevos: interfaz, descripción e ilustraciones.
+- Revisión del francés y el inglés por una persona, incluidos los textos nuevos: interfaz, descripción, imagen para compartir e ilustraciones.
 - Probar en un iPhone con Safari y en Firefox: aquí solo se pudo probar con Chrome.
-- Imagen para compartir por idioma (fase 6).
+- Enlaces propios de cada herramienta: de momento todos van a `/{idioma}/onboarding`.

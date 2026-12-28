@@ -6,9 +6,10 @@ import { intro } from './config';
 const LOGO = { x: 272 / 1280, y: 266 / 720, width: 736 / 1280 };
 const START_LIMIT = 2500;
 
-export function playIntro(): void {
+/** Termina cuando el video ya no necesita la red: entonces le toca a la escena. */
+export function playIntro(): Promise<void> {
   const html = document.documentElement;
-  if (!html.classList.contains('con-intro')) return;
+  if (!html.classList.contains('con-intro')) return Promise.resolve();
   const layer = document.getElementById('intro')!;
   const video = layer.querySelector('video')!;
   const skip = layer.querySelector('button')!;
@@ -20,6 +21,8 @@ export function playIntro(): void {
   const listeners = new AbortController();
   const { signal } = listeners;
   let finished = false;
+  let ready = () => {};
+  const loaded = new Promise<void>((done) => (ready = done));
 
   const close = () => {
     html.classList.remove('con-intro');
@@ -30,6 +33,7 @@ export function playIntro(): void {
   const finish = (complete: boolean) => {
     if (finished) return;
     finished = true;
+    ready();
     listeners.abort();
     for (const e of covered) e.inert = false;
     video.pause();
@@ -63,6 +67,8 @@ export function playIntro(): void {
   addEventListener('keydown', (e) => keys.includes(e.key) && finish(false), { signal });
   for (const type of ['wheel', 'touchmove'] as const) addEventListener(type, () => finish(false), { signal, passive: true });
   video.addEventListener('timeupdate', () => video.currentTime >= intro.end - 0.12 && finish(true), { signal });
+  // Dos cuadros después: el primero del video ya está en pantalla.
+  video.addEventListener('canplaythrough', () => requestAnimationFrame(() => requestAnimationFrame(ready)), { signal });
   video.addEventListener('ended', () => finish(true), { signal });
   video.addEventListener('error', () => finish(false), { signal });
 
@@ -71,4 +77,5 @@ export function playIntro(): void {
   signal.addEventListener('abort', () => clearTimeout(timer));
   video.src = video.dataset.src!;
   video.play().catch(() => finish(false));
+  return loaded;
 }
