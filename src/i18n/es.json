@@ -1,0 +1,145 @@
+{
+  "meta": {
+    "title": "SerenGPT | Trabaja en Suiza",
+    "description": "Cinco herramientas para encontrar empleo en Suiza, en un solo lugar: perfil, CV, matches, Job Fitness y mercado laboral.",
+    "locale": "es_ES"
+  },
+  "ui": {
+    "skip": "Ir al contenido",
+    "language": "Idioma",
+    "tools": "Herramientas",
+    "cta": "Empieza ahora",
+    "skipIntro": "Saltar",
+    "home": "SerenGPT, inicio",
+    "privacy": "Privacidad",
+    "contact": "Contacto",
+    "rights": "© 2026 SerenGPT"
+  },
+  "sections": {
+    "home": {
+      "title": [
+        [
+          "Trabaja",
+          "en Suiza"
+        ]
+      ],
+      "text": "Cinco herramientas para encontrar empleo, en un solo lugar."
+    },
+    "open": {
+      "title": [
+        [
+          "Ábrelo"
+        ]
+      ],
+      "text": "Dentro hay cinco portfolios. Cada uno resuelve un paso de tu búsqueda."
+    },
+    "profile": {
+      "title": [
+        [
+          "Crea tu",
+          "perfil"
+        ]
+      ],
+      "text": "Sube tu CV, importa tu LinkedIn o empieza desde cero."
+    },
+    "cv": {
+      "title": [
+        [
+          "Crea",
+          "tu CV"
+        ]
+      ],
+      "text": "Completa tu información y genera un CV que destaque tu experiencia y tus fortalezas."
+    },
+    "matches": {
+      "title": [
+        [
+          "Descubre",
+          "tus matches"
+        ]
+      ],
+      "text": "Compara tu perfil con oportunidades seleccionadas por la IA."
+    },
+    "jobFitness": {
+      "title": [
+        [
+          "Conoce tu",
+          "Job Fitness"
+        ]
+      ],
+      "text": "Identifica tus fortalezas y las habilidades que te harán avanzar."
+    },
+    "jobMarket": {
+      "title": [
+        [
+          "Explora el",
+          "mercado laboral"
+        ],
+        [
+          "Explora",
+          "el mercado",
+          "laboral"
+        ]
+      ],
+      "text": "Consulta la demanda y las tendencias de tu puesto objetivo."
+    },
+    "end": {
+      "title": [
+        [
+          "Listo para",
+          "salir"
+        ]
+      ],
+      "text": "Tu próximo trabajo en Suiza empieza aquí."
+    }
+  },
+  "art": {
+    "example": "Ejemplo",
+    "name": "Alex Ejemplo",
+    "role": "Contable",
+    "fields": [
+      [
+        "Nombre",
+        "Alex Ejemplo"
+      ],
+      [
+        "Puesto",
+        "Contable"
+      ],
+      [
+        "Ciudad",
+        "Lausana"
+      ],
+      [
+        "Idiomas",
+        "Francés, español"
+      ],
+      [
+        "Experiencia",
+        "Seis años"
+      ],
+      [
+        "Busco",
+        "Jornada completa"
+      ]
+    ],
+    "experience": "Experiencia",
+    "skills": "Competencias",
+    "jobs": [
+      "Auditor",
+      "Contable",
+      "Analista"
+    ],
+    "fit": "Ajuste",
+    "you": "Tu perfil",
+    "goal": "Puesto objetivo",
+    "demand": "Demanda",
+    "sectors": "Sectores",
+    "wanted": "Más pedidas",
+    "wantedList": [
+      "Idiomas",
+      "Excel",
+      "Gestión"
+    ]
+  }
+}

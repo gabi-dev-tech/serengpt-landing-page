@@ -19,7 +19,7 @@ const rad = MathUtils.degToRad;
 
 const doc = new Document();
 const buffer = doc.createBuffer();
-const scene = doc.createScene('maletin');
+const scene = doc.createScene('escena');
 const totals = { triangulos: 0, vertices: 0 };
 
 const srgb = (hex) =>

@@ -1,0 +1,791 @@
+@import './tokens.css';
+@import './intro.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  --margen: clamp(1.25rem, 4.5vw, 6rem);
+  --cabecera: 5.5rem;
+  --indice: 3.5rem;
+  background: var(--surface-warm);
+  color: var(--color-ink);
+  font: 500 1.125rem/1.45 Manrope, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+}
+
+/* --- Color de cada sección ------------------------------------------------ */
+
+[data-seccion='1'],
+[data-seccion='8'],
+[data-activa='1'],
+[data-activa='8'] {
+  --fondo: var(--surface-warm);
+  --texto: var(--color-ink);
+  --simbolo: var(--primary-600);
+  --letra: var(--color-ink);
+}
+
+[data-seccion='2'],
+[data-activa='2'] {
+  --fondo: var(--primary-200);
+  --texto: var(--color-ink);
+  --simbolo: var(--primary-600);
+  --letra: var(--color-ink);
+}
+
+[data-seccion='3'],
+[data-activa='3'] {
+  --fondo: var(--primary-600);
+  --texto: var(--surface);
+  --simbolo: var(--surface);
+  --letra: var(--surface);
+}
+
+[data-seccion='4'],
+[data-activa='4'] {
+  --fondo: var(--map-neutral);
+  --texto: var(--color-ink);
+  --simbolo: var(--primary-600);
+  --letra: var(--color-ink);
+}
+
+[data-seccion='5'],
+[data-activa='5'] {
+  --fondo: var(--color-ink);
+  --texto: var(--surface);
+  --simbolo: var(--primary-600);
+  --letra: var(--surface);
+}
+
+[data-seccion='6'],
+[data-activa='6'] {
+  --fondo: var(--primary-300);
+  --texto: var(--primary-950);
+  --simbolo: var(--primary-600);
+  --letra: var(--color-ink);
+}
+
+[data-seccion='7'],
+[data-activa='7'] {
+  --fondo: var(--primary-950);
+  --texto: var(--primary-100);
+  --simbolo: var(--surface);
+  --letra: var(--surface);
+}
+
+/* --- Capas: color, títulos de atrás, canvas, texto -------------------------- */
+
+.fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--fondo);
+  transition: background-color 0.35s;
+}
+
+.lienzo {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.lienzo.visible {
+  opacity: 1;
+}
+
+.seccion {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+.capa {
+  position: absolute;
+  inset: 0;
+  color: var(--texto);
+}
+
+.capa-detras {
+  z-index: 1;
+}
+
+.capa-delante {
+  z-index: 3;
+}
+
+/* Con JavaScript las secciones dan el recorrido y su contenido queda fijo en pantalla.
+   Las inactivas siguen en el documento para los lectores de pantalla. */
+.js .seccion {
+  background: none;
+}
+
+.js .capa {
+  position: fixed;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.js .activa .capa {
+  opacity: 1;
+  transition: opacity 0.35s 0.05s;
+}
+
+.js .activa .capa-delante :is(a, p, h1, h2, span) {
+  pointer-events: auto;
+}
+
+/* --- Texto ------------------------------------------------------------------ */
+
+.titulo {
+  font-size: var(--talla);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.texto {
+  max-width: 17.5em;
+  font-size: clamp(1.125rem, 1.5vw, 1.5rem);
+  text-wrap: balance;
+}
+
+/* Deja sitio a las letras que bajan de la línea, como la «p». */
+.titulo + .texto {
+  margin-top: calc(var(--talla) * 0.2 + 0.75rem);
+}
+
+.boton {
+  display: inline-block;
+  padding: 0.7rem 1.35rem;
+  background: var(--primary-700);
+  color: var(--surface);
+  border-radius: var(--radius-pill);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+
+.boton:hover {
+  background: var(--primary-800);
+}
+
+.boton:active {
+  background: var(--primary-900);
+}
+
+.texto + .boton {
+  margin-top: 1.5rem;
+}
+
+.pie {
+  position: absolute;
+  bottom: 1.75rem;
+  left: var(--margen);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  font-size: 0.9375rem;
+}
+
+.pie a {
+  text-underline-offset: 0.2em;
+}
+
+.pie a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* --- Composición horizontal ------------------------------------------------- */
+
+.seccion {
+  /* El título llena el ancho o el alto disponible, lo que se acabe primero. */
+  --tope: 16rem;
+  --talla: min(var(--tope), calc(var(--ancho) / var(--em)), calc(var(--alto) / var(--lineas)));
+  --ancho: 40vw;
+  --alto: 46svh;
+}
+
+.bloque {
+  position: absolute;
+  top: 50%;
+  left: var(--margen);
+  translate: 0 -50%;
+}
+
+.solo-alto {
+  display: none;
+}
+
+/* 1. Portada: una línea arriba a la izquierda, otra abajo a la derecha. */
+[data-seccion='1'] {
+  --tope: 23rem;
+  --ancho: 68vw;
+  --alto: 66svh;
+}
+
+[data-seccion='1'] .titulo-a {
+  position: absolute;
+  top: calc(var(--cabecera) + 1svh);
+  left: calc(var(--margen) - 0.025em);
+}
+
+[data-seccion='1'] .titulo-b {
+  position: absolute;
+  right: calc(var(--indice) + 1.25rem);
+  bottom: 3svh;
+}
+
+[data-seccion='1'] .bloque {
+  top: auto;
+  bottom: 5.5svh;
+  width: calc(100vw - 68vw - var(--margen) - var(--indice) - 2.75rem);
+  min-width: 11rem;
+  translate: none;
+}
+
+[data-seccion='2'] {
+  --ancho: 38vw;
+}
+
+[data-seccion='3'] {
+  --ancho: 41vw;
+}
+
+/* Sobre este rojo, el blanco solo pasa AA desde 19 px en negrita. */
+[data-seccion='3'] .texto {
+  font-size: clamp(1.25rem, 1.5vw, 1.5rem);
+  font-weight: 700;
+}
+
+[data-seccion='4'] {
+  --ancho: calc(45vw - var(--indice));
+}
+
+[data-seccion='4'] .bloque {
+  left: 52.5vw;
+}
+
+[data-seccion='5'] {
+  --ancho: 45vw;
+  --alto: 40svh;
+}
+
+[data-seccion='5'] .bloque {
+  top: auto;
+  bottom: 6svh;
+  translate: none;
+}
+
+[data-seccion='5'] .texto {
+  max-width: 24em;
+}
+
+/* 6. El nombre de la herramienta ocupa todo el ancho, por detrás del portfolio. */
+[data-seccion='6'] {
+  --talla-a: min(6.5rem, calc(31vw / var(--em-1)), 13svh);
+}
+
+[data-seccion='6'] .titulo-a {
+  position: absolute;
+  top: calc(var(--cabecera) + 1svh);
+  left: var(--margen);
+  font-size: var(--talla-a);
+}
+
+[data-seccion='6'] .titulo-b {
+  position: absolute;
+  bottom: 3svh;
+  left: var(--margen);
+  font-size: min(23rem, calc((100vw - 2 * var(--margen) - var(--indice)) / var(--em-2)), 27svh);
+}
+
+[data-seccion='6'] .bloque {
+  top: calc(var(--cabecera) + 1svh + var(--talla-a) + 1.75rem);
+  max-width: 24vw;
+  translate: none;
+}
+
+/* 7. Título arriba, texto abajo: el portfolio cruza por el medio. */
+[data-seccion='7'] {
+  --ancho: 56vw;
+  --alto: 34svh;
+}
+
+[data-seccion='7'] .bloque {
+  top: calc(var(--cabecera) + 1svh);
+  bottom: 6svh;
+  translate: none;
+}
+
+[data-seccion='7'] .texto {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 19vw;
+  min-width: 12rem;
+}
+
+[data-seccion='8'] {
+  --ancho: 43vw;
+  --alto: 40svh;
+}
+
+/* --- Cabecera ----------------------------------------------------------------- */
+
+.cabecera {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--cabecera);
+  padding-inline: var(--margen) 1.5rem;
+  pointer-events: none;
+}
+
+.js .cabecera {
+  position: fixed;
+}
+
+.cabecera > * {
+  pointer-events: auto;
+}
+
+.cabecera-logo {
+  display: block;
+  border-radius: var(--radius-md);
+}
+
+.logo {
+  display: block;
+  width: 10.5rem;
+  height: auto;
+  /* El lema no se ve en la cabecera: se compensa su alto para centrar el logo. */
+  margin-bottom: -0.3rem;
+  overflow: visible;
+  transform-origin: 0 0;
+}
+
+.logo-simbolo {
+  fill: var(--simbolo);
+  transition: fill 0.35s;
+}
+
+.logo-texto,
+.logo-lema {
+  fill: var(--letra);
+  transition: fill 0.35s;
+}
+
+.logo-lema {
+  opacity: 0;
+}
+
+.pildora {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3rem;
+  background: var(--surface);
+  color: var(--color-ink);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-md);
+}
+
+.pildora .boton {
+  padding: 0.55rem 1.1rem;
+  font-size: 0.9375rem;
+}
+
+.idiomas {
+  display: flex;
+}
+
+.idiomas a {
+  min-width: 2.375rem;
+  padding: 0.55rem 0.25rem;
+  color: var(--muted-foreground);
+  border-radius: var(--radius-pill);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+
+.idiomas a:hover {
+  color: var(--color-ink);
+}
+
+.idiomas a[aria-current] {
+  background: var(--surface-warm);
+  color: var(--color-ink);
+}
+
+/* --- Índice: pestañas de archivo -------------------------------------------- */
+
+.indice {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  z-index: 10;
+  translate: 0 -50%;
+}
+
+.indice ol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+  list-style: none;
+}
+
+.indice a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--texto);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    width 0.2s,
+    color 0.35s;
+}
+
+/* La forma va en un fondo aparte para no recortar el contorno del foco. */
+.indice a::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--texto) 13%, var(--fondo));
+  clip-path: polygon(0.6rem 0, 100% 0, 100% 100%, 0.6rem 100%, 0 calc(100% - 0.6rem), 0 0.6rem);
+  transition: background-color 0.35s;
+}
+
+.indice a:hover {
+  width: 3.125rem;
+}
+
+.indice a[aria-current] {
+  width: 3.5rem;
+  color: var(--fondo);
+}
+
+.indice a[aria-current]::before {
+  background: var(--texto);
+}
+
+.indice-nombre {
+  position: absolute;
+  right: calc(100% + 0.5rem);
+  padding: 0.35rem 0.8rem;
+  background: var(--surface);
+  color: var(--color-ink);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-md);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.indice a:hover .indice-nombre,
+.indice a:focus-visible .indice-nombre {
+  opacity: 1;
+}
+
+/* --- Foco y accesos ----------------------------------------------------------- */
+
+:focus-visible {
+  outline: 3px solid var(--texto);
+  outline-offset: 3px;
+}
+
+.pildora :focus-visible {
+  outline-color: var(--color-ink);
+  outline-offset: 1px;
+}
+
+main:focus {
+  outline: none;
+}
+
+.saltar-contenido {
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  z-index: 60;
+  padding: 0.6rem 1.2rem;
+  background: var(--surface);
+  color: var(--color-ink);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-md);
+  font-weight: 600;
+  translate: -50% -6rem;
+}
+
+.saltar-contenido:focus {
+  translate: -50% 0;
+}
+
+/* --- Composición vertical: texto arriba, objeto abajo ----------------------- */
+
+@media (max-aspect-ratio: 1/1) {
+  body {
+    --margen: clamp(1.25rem, 5vw, 3.5rem);
+    --cabecera: 4.5rem;
+    --indice: 0px;
+    --barra: calc(3rem + env(safe-area-inset-bottom));
+  }
+
+  .solo-alto {
+    display: inline;
+  }
+
+  .solo-ancho {
+    display: none;
+  }
+
+  .seccion {
+    --ancho: calc(100vw - 2 * var(--margen));
+    --alto: 25svh;
+    --talla: min(10rem, calc(var(--ancho) / var(--em-alto)), calc(var(--alto) / var(--lineas-alto)));
+  }
+
+  .seccion .bloque,
+  [data-seccion='1'] .bloque,
+  [data-seccion='7'] .bloque {
+    top: calc(var(--cabecera) + 1svh);
+    right: var(--margen);
+    bottom: auto;
+    left: var(--margen);
+    width: auto;
+    max-width: none;
+    translate: none;
+  }
+
+  .seccion .texto {
+    position: static;
+    width: auto;
+    max-width: 30em;
+    font-size: clamp(1.125rem, 2.6vw, 1.5rem);
+    line-height: 1.35;
+  }
+
+  [data-seccion='3'] .texto {
+    font-size: clamp(1.25rem, 2.6vw, 1.5rem);
+  }
+
+  .titulo + .texto {
+    margin-top: calc(var(--talla) * 0.16 + 0.375rem);
+  }
+
+  .texto + .boton {
+    margin-top: 1rem;
+  }
+
+  .seccion .titulo-a,
+  .seccion .titulo-b {
+    position: static;
+    display: block;
+  }
+
+  /* La «j» de Trabaja no llega a tocar el punto de la «i». */
+  [data-seccion='1'] .titulo-b {
+    margin-top: 0.06em;
+  }
+
+  .capa-detras .titulo {
+    position: absolute;
+    top: calc(var(--cabecera) + 1svh);
+    left: var(--margen);
+  }
+
+  [data-seccion='1'] .bloque {
+    top: calc(var(--cabecera) + 1svh + var(--talla) * 1.96 + 1.1rem);
+  }
+
+  [data-seccion='6'] {
+    --talla-a: min(4.5rem, calc(var(--ancho) * 0.72 / var(--em-1)));
+    --talla: min(10rem, calc(var(--ancho) / var(--em-2)), 13svh);
+  }
+
+  [data-seccion='6'] .titulo-b {
+    font-size: var(--talla);
+  }
+
+  [data-seccion='6'] .bloque {
+    top: calc(var(--cabecera) + 1svh + (var(--talla-a) + var(--talla)) * 0.95 + 0.75rem);
+  }
+
+  .pie {
+    right: var(--margen);
+    bottom: calc(var(--barra) + 0.75rem);
+    justify-content: center;
+    font-size: 0.875rem;
+  }
+
+  .cabecera {
+    padding-inline: var(--margen) 0.75rem;
+  }
+
+  .logo {
+    width: 7.75rem;
+    margin-bottom: -0.2rem;
+  }
+
+  .pildora {
+    gap: 0.125rem;
+    padding: 0.2rem;
+  }
+
+  .pildora .boton {
+    padding: 0.55rem 0.85rem;
+    font-size: 0.875rem;
+  }
+
+  .idiomas a {
+    min-width: 1.9rem;
+    font-size: 0.8125rem;
+  }
+
+  .indice {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    translate: none;
+  }
+
+  .indice ol {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.25rem;
+  }
+
+  .indice a,
+  .indice a:hover {
+    width: 3rem;
+    height: calc(2.5rem + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    transition: height 0.2s;
+  }
+
+  .indice a::before {
+    clip-path: polygon(0 0.6rem, 0.6rem 0, calc(100% - 0.6rem) 0, 100% 0.6rem, 100% 100%, 0 100%);
+  }
+
+  .indice a[aria-current] {
+    width: 3rem;
+    height: calc(3rem + env(safe-area-inset-bottom));
+  }
+
+  .indice-nombre {
+    right: auto;
+    bottom: calc(100% + 0.5rem);
+  }
+
+  .indice a:hover .indice-nombre {
+    opacity: 0;
+  }
+
+  .indice a:focus-visible .indice-nombre {
+    opacity: 1;
+  }
+}
+
+/* --- Teléfono en horizontal ------------------------------------------------- */
+
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  body {
+    --cabecera: 4rem;
+    line-height: 1.3;
+  }
+
+  .texto,
+  [data-seccion='7'] .texto {
+    font-size: 1rem;
+  }
+
+  [data-seccion='1'] {
+    --ancho: 60vw;
+    --alto: 50svh;
+  }
+
+  [data-seccion='1'] .bloque {
+    width: calc(100vw - 60vw - var(--margen) - var(--indice) - 2.75rem);
+  }
+
+  .texto + .boton {
+    margin-top: 0.75rem;
+  }
+
+  [data-seccion='7'] {
+    --ancho: 50vw;
+    --alto: 32svh;
+  }
+
+  [data-seccion='7'] .texto {
+    width: 21vw;
+  }
+
+  .pie {
+    bottom: 0.75rem;
+  }
+}
+
+/* En teléfonos angostos queda solo el símbolo, para que la píldora entre completa. */
+@media (max-width: 379px) {
+  .logo {
+    margin-right: -5.7rem;
+  }
+
+  .logo-texto {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.15s !important;
+    transition-delay: 0s !important;
+  }
+}

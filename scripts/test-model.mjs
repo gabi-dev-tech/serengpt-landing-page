@@ -82,6 +82,11 @@ for (const s of solids.values()) {
 }
 report(worst < 0.03, `Geometría del GLB igual a los STL (diferencia máxima ${worst.toFixed(3)} mm)`);
 
+report(
+  Math.abs(rig.node('maletin').scale.x - spec.raiz.escala) < 1e-6,
+  'La raíz del maletín convierte milímetros en unidades de la escena',
+);
+
 // 2. Intersección de todas las piezas en la pose actual.
 const inverseRoot = new Matrix4();
 const v = new Vector3();

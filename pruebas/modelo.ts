@@ -1,65 +1,27 @@
-import {
-  DirectionalLight,
-  Mesh,
-  NeutralToneMapping,
-  PCFShadowMap,
-  PerspectiveCamera,
-  PlaneGeometry,
-  PMREMGenerator,
-  Scene,
-  ShadowMaterial,
-  Vector3,
-  WebGLRenderer,
-  type Material,
-} from 'three';
+import { Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Joints, flapId, outId } from '../src/scene/joints';
-import { maskMaterial, previewMaterials } from '../src/scene/materials';
-import { PREVIEW_POSE, progressForLift } from '../src/scene/path';
-import { loadRig, type Rig } from '../src/scene/rig';
+import { flapId, outId } from '../src/scene/joints';
+import { maskMaterial } from '../src/scene/materials';
+import { progressForLift } from '../src/scene/path';
+import { sections } from '../src/scene/sections';
 import { assembly } from '../src/scene/spec';
+import { Stage } from '../src/scene/stage';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('lienzo');
-const stage = $('escena');
+const holder = $('escena');
 const params = new URLSearchParams(location.search);
 const still = params.has('quieto') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-// Neutral conserva los colores de la marca; ACES los vira a naranja.
-renderer.toneMapping = NeutralToneMapping;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = PCFShadowMap;
-
-const scene = new Scene();
-const pmrem = new PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.55;
-pmrem.dispose();
-
-const key = new DirectionalLight('#fff1e0', 2.4);
-key.position.set(-2.5, 5, 4);
-key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048);
-key.shadow.radius = 5;
-key.shadow.normalBias = 0.01;
-Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 1, far: 12 });
-scene.add(key);
-
-const floor = new Mesh(new PlaneGeometry(20, 20), new ShadowMaterial({ opacity: 0.16 }));
-floor.rotation.x = -Math.PI / 2;
-floor.receiveShadow = true;
-scene.add(floor);
-
-const camera = new PerspectiveCamera(28, 1, 0.05, 60);
+const stage = new Stage(canvas);
+const { camera, joints } = stage;
+camera.fov = 28;
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = !still;
 controls.minDistance = 1.2;
 controls.maxDistance = 14;
 
-const joints = new Joints();
-let rig: Rig;
+let ready = false;
 let selected = 1;
 let dirty = true;
 
@@ -200,10 +162,9 @@ $<HTMLInputElement>('bloqueos').addEventListener('change', (e) => {
   wake();
 });
 
-let normal: (name: string) => Material;
 const mask = maskMaterial();
 $<HTMLInputElement>('mascaras').addEventListener('change', (e) => {
-  rig.setMaterials((e.target as HTMLInputElement).checked ? () => mask : normal);
+  stage.rig.setMaterials((e.target as HTMLInputElement).checked ? () => mask : stage.materials);
   wake();
 });
 
@@ -212,10 +173,11 @@ $<HTMLInputElement>('mascaras').addEventListener('change', (e) => {
 let frame = 0;
 let last = 0;
 let drawing = false;
+let frames = 0;
 function wake(): void {
   dirty = true;
   delete document.documentElement.dataset.quieto;
-  if (!frame && rig) {
+  if (!frame && ready) {
     if (!drawing) last = performance.now();
     frame = requestAnimationFrame(tick);
   }
@@ -231,7 +193,6 @@ function tick(now: number): void {
   let moving = false;
   if (still) joints.snap();
   else moving = joints.step(dt);
-  rig.apply(joints, () => PREVIEW_POSE);
 
   if (cameraGoal.active) {
     const k = still ? 1 : 1 - Math.exp(-dt * 5);
@@ -240,8 +201,8 @@ function tick(now: number): void {
     if (camera.position.distanceTo(cameraGoal.from) < 0.002) cameraGoal.active = false;
   }
   const orbiting = controls.update();
-  renderer.render(scene, camera);
-  document.documentElement.dataset.cuadros = String(renderer.info.render.frame);
+  stage.render();
+  document.documentElement.dataset.cuadros = String(++frames);
   readout();
 
   drawing = false;
@@ -252,27 +213,23 @@ function tick(now: number): void {
 }
 
 new ResizeObserver(() => {
-  const { clientWidth: w, clientHeight: h } = stage;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-  if (rig) show(current);
-}).observe(stage);
+  stage.resize(holder.clientWidth, holder.clientHeight);
+  if (ready) show(current);
+}).observe(holder);
 
 try {
   const chosen = Number(params.get('portfolio'));
   if (assembly.portfolios.some((p) => p.id === chosen)) selected = chosen;
   buildPortfolio();
-  rig = await loadRig('/models/maletin.glb');
-  normal = previewMaterials();
-  rig.setMaterials(normal);
-  scene.add(rig.root);
+  await stage.load('/models/maletin.glb');
+  stage.setSection(sections[0], false);
+  ready = true;
   camera.position.set(-2.6, 2.2, 5.4);
   if (params.has('mascaras')) $<HTMLInputElement>('mascaras').click();
   show(current);
-  const triangles = rig.meshes().reduce((n, m) => n + (m.geometry.index?.count ?? 0) / 3, 0);
-  $('estado').textContent = `${rig.meshes().length} piezas, ${Math.round(triangles).toLocaleString('es')} triángulos`;
+  const meshes = stage.rig.meshes();
+  const triangles = meshes.reduce((n, m) => n + (m.geometry.index?.count ?? 0) / 3, 0);
+  $('estado').textContent = `${meshes.length} piezas, ${Math.round(triangles).toLocaleString('es')} triángulos`;
 } catch (error) {
   console.error(error);
   $('estado').textContent = 'No se pudo cargar el modelo. Ejecuta «npm run build:model» y recarga la página.';

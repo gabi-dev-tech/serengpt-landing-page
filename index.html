@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SerenGPT</title>
+    <meta name="robots" content="noindex, follow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Lleva al idioma del navegador. Si no es ninguno de los tres, a inglés.
+      (function () {
+        var known = ['es', 'fr', 'en'];
+        var asked = (navigator.languages || [navigator.language || '']).map(function (l) {
+          return l.slice(0, 2).toLowerCase();
+        });
+        var match = asked.filter(function (l) {
+          return known.indexOf(l) >= 0;
+        })[0];
+        location.replace('./' + (match || 'en') + '/' + location.search + location.hash);
+      })();
+    </script>
+  </head>
+  <body>
+    <p><a href="./en/" lang="en">English</a> · <a href="./fr/" lang="fr">Français</a> · <a href="./es/" lang="es">Español</a></p>
+  </body>
+</html>

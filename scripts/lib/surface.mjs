@@ -35,10 +35,11 @@ function facets({ F }, fd) {
 }
 
 /**
- * Máscara por triángulo: { grabado, canto, interior } en 0 o 1.
+ * Máscara por triángulo: { grabado, canto, interior } en 0 o 1, y `eje`.
  * - grabado: costuras, líneas y números, hundidos hasta 0.75 mm bajo una cara grande.
  * - canto: franjas de hasta 3 mm con aristas vivas y convexas a los lados.
  * - interior: lo decide `isInterior(centro, normal)` según la pieza.
+ * - eje: en los grabados, eje perpendicular a su cara (1 x, 2 y, 3 z). El shader lo usa para dar bulto al hilo.
  */
 export function faceMasks(mesh, isInterior = () => false) {
   const { V, F } = mesh;
@@ -53,14 +54,17 @@ export function faceMasks(mesh, isInterior = () => false) {
     planes.set(k, p);
   });
   const big = [...planes.values()].filter((p) => p.area > 700);
-  const engraved = F.map((t, i) =>
-    big.some((p) => {
+  // Cara grande sobre la que está hundido cada triángulo grabado.
+  const parentOf = F.map((t, i) =>
+    big.find((p) => {
       if (dot(fd[i].n, p.n) > 0.9995 && Math.abs(fd[i].d - p.d) < 0.05) return false;
       if (dot(fd[i].n, p.n) < -0.01) return false;
       const depth = t.map((v) => dot(p.n, V[v]) - p.d);
       return Math.max(...depth) < 0.03 && Math.min(...depth) > -0.75 && Math.min(...depth) < -0.1;
     }),
   );
+  const engraved = parentOf.map(Boolean);
+  const dominantAxis = (n) => n.map(Math.abs).reduce((best, x, k, a) => (x > a[best] ? k : best), 0);
 
   const facet = new Map();
   F.forEach((t, i) => {
@@ -98,6 +102,7 @@ export function faceMasks(mesh, isInterior = () => false) {
       grabado: engraved[i] ? 1 : 0,
       canto: !engraved[i] && isEdge.get(id[i]) ? 1 : 0,
       interior: isInterior(c, fd[i].n) ? 1 : 0,
+      eje: engraved[i] ? dominantAxis(parentOf[i].n) + 1 : 0,
     };
   });
 }
@@ -118,7 +123,7 @@ export function creasedGeometry(mesh, masks, creaseDeg = 32) {
   const mask = [];
   const index = [];
   F.forEach((t, i) => {
-    const m = [masks[i].grabado * 255, masks[i].canto * 255, masks[i].interior * 255, 255];
+    const m = [masks[i].grabado * 255, masks[i].canto * 255, masks[i].interior * 255, masks[i].eje * 85];
     for (const v of t) {
       let s = [0, 0, 0];
       for (const j of around[v]) if (dot(fd[j].n, fd[i].n) >= cos) s = s.map((x, k) => x + fd[j].raw[k]);

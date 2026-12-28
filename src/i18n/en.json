@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "SerenGPT | Work in Switzerland",
+    "description": "Five tools to find a job in Switzerland, all in one place: profile, CV, matches, Job Fitness and job market.",
+    "locale": "en_GB"
+  },
+  "ui": {
+    "skip": "Skip to content",
+    "language": "Language",
+    "tools": "Tools",
+    "cta": "Get started",
+    "skipIntro": "Skip",
+    "home": "SerenGPT, home",
+    "privacy": "Privacy",
+    "contact": "Contact",
+    "rights": "© 2026 SerenGPT"
+  },
+  "sections": {
+    "home": {
+      "title": [
+        [
+          "Work in",
+          "Switzerland"
+        ]
+      ],
+      "text": "Five tools to find a job, all in one place."
+    },
+    "open": {
+      "title": [
+        [
+          "Open it"
+        ]
+      ],
+      "text": "Inside are five portfolios. Each one handles a step of your search."
+    },
+    "profile": {
+      "title": [
+        [
+          "Create your",
+          "profile"
+        ],
+        [
+          "Create",
+          "your profile"
+        ]
+      ],
+      "text": "Upload your CV, import your LinkedIn or start from scratch."
+    },
+    "cv": {
+      "title": [
+        [
+          "Build",
+          "your CV"
+        ]
+      ],
+      "text": "Complete your details and generate a CV that highlights your experience and strengths."
+    },
+    "matches": {
+      "title": [
+        [
+          "Discover",
+          "your matches"
+        ],
+        [
+          "Discover",
+          "your",
+          "matches"
+        ]
+      ],
+      "text": "Compare your profile with opportunities selected by AI."
+    },
+    "jobFitness": {
+      "title": [
+        [
+          "Know your",
+          "Job Fitness"
+        ]
+      ],
+      "text": "Identify your strengths and the skills that will move you forward."
+    },
+    "jobMarket": {
+      "title": [
+        [
+          "Explore the",
+          "job market"
+        ]
+      ],
+      "text": "See demand and trends for your target role."
+    },
+    "end": {
+      "title": [
+        [
+          "Ready",
+          "to go"
+        ]
+      ],
+      "text": "Your next job in Switzerland starts here."
+    }
+  },
+  "art": {
+    "example": "Example",
+    "name": "Alex Example",
+    "role": "Accountant",
+    "fields": [
+      [
+        "Name",
+        "Alex Example"
+      ],
+      [
+        "Role",
+        "Accountant"
+      ],
+      [
+        "City",
+        "Lausanne"
+      ],
+      [
+        "Languages",
+        "French, Spanish"
+      ],
+      [
+        "Experience",
+        "Six years"
+      ],
+      [
+        "Looking for",
+        "Full time"
+      ]
+    ],
+    "experience": "Experience",
+    "skills": "Skills",
+    "jobs": [
+      "Auditor",
+      "Accountant",
+      "Analyst"
+    ],
+    "fit": "Fit",
+    "you": "Your profile",
+    "goal": "Target role",
+    "demand": "Demand",
+    "sectors": "Sectors",
+    "wanted": "Most wanted",
+    "wantedList": [
+      "Languages",
+      "Excel",
+      "Management"
+    ]
+  }
+}

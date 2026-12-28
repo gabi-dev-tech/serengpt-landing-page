@@ -1,0 +1,67 @@
+/* Video de presentación. Solo aparece cuando <html> lleva la clase con-intro. */
+.intro {
+  display: none;
+}
+
+.con-intro .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: block;
+  overflow: hidden;
+  background: var(--surface-warm);
+  transition: opacity 0.5s;
+}
+
+/* El fondo se retira cuando el logo ya va en camino. */
+.con-intro .intro.completa {
+  transition-delay: 0.25s;
+}
+
+.con-intro .intro.saliendo {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intro-video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* En el móvil el video es más ancho que la pantalla: sobran sus márgenes blancos, no el logo. */
+  width: max(min(100vw, 72rem), min(36rem, 155vw));
+  aspect-ratio: 16 / 9;
+  translate: -50% -50%;
+  /* El blanco del video toma el color de la portada. */
+  mix-blend-mode: multiply;
+}
+
+.intro-saltar {
+  position: absolute;
+  right: 1.5rem;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  padding: 0.6rem 1.2rem;
+  background: var(--surface);
+  color: var(--color-ink);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-md);
+  font: 600 1rem/1.25 Manrope, sans-serif;
+  cursor: pointer;
+}
+
+.intro-saltar:hover {
+  background: var(--border);
+}
+
+/* Mientras corre el video, la cabecera espera. El logo vuela por encima al terminar. */
+.con-intro .cabecera {
+  z-index: 50;
+}
+
+.con-intro :is(.cabecera, .indice) {
+  visibility: hidden;
+}
+
+.con-intro .cabecera.volando .cabecera-logo {
+  visibility: visible;
+}

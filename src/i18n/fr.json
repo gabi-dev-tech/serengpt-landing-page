@@ -1,0 +1,148 @@
+{
+  "meta": {
+    "title": "SerenGPT | Travaillez en Suisse",
+    "description": "Cinq outils pour trouver un emploi en Suisse, réunis au même endroit : profil, CV, matchs, Job Fitness et marché du travail.",
+    "locale": "fr_CH"
+  },
+  "ui": {
+    "skip": "Aller au contenu",
+    "language": "Langue",
+    "tools": "Outils",
+    "cta": "Commencer",
+    "skipIntro": "Passer",
+    "home": "SerenGPT, accueil",
+    "privacy": "Confidentialité",
+    "contact": "Contact",
+    "rights": "© 2026 SerenGPT"
+  },
+  "sections": {
+    "home": {
+      "title": [
+        [
+          "Travaillez",
+          "en Suisse"
+        ]
+      ],
+      "text": "Cinq outils pour trouver un emploi, réunis au même endroit."
+    },
+    "open": {
+      "title": [
+        [
+          "Ouvrez-la"
+        ]
+      ],
+      "text": "À l’intérieur, cinq portfolios. Chacun règle une étape de votre recherche."
+    },
+    "profile": {
+      "title": [
+        [
+          "Créez votre",
+          "profil"
+        ],
+        [
+          "Créez",
+          "votre profil"
+        ]
+      ],
+      "text": "Téléversez votre CV, importez votre LinkedIn ou partez de zéro."
+    },
+    "cv": {
+      "title": [
+        [
+          "Créez",
+          "votre CV"
+        ]
+      ],
+      "text": "Complétez vos informations et générez un CV qui met en valeur votre expérience et vos points forts."
+    },
+    "matches": {
+      "title": [
+        [
+          "Découvrez",
+          "vos matchs"
+        ]
+      ],
+      "text": "Comparez votre profil aux offres sélectionnées par l’IA."
+    },
+    "jobFitness": {
+      "title": [
+        [
+          "Découvrez votre",
+          "Job Fitness"
+        ]
+      ],
+      "text": "Identifiez vos points forts et les compétences qui vous feront progresser."
+    },
+    "jobMarket": {
+      "title": [
+        [
+          "Explorez le",
+          "marché du travail"
+        ],
+        [
+          "Explorez",
+          "le marché",
+          "du travail"
+        ]
+      ],
+      "text": "Consultez la demande et les tendances du poste que vous visez."
+    },
+    "end": {
+      "title": [
+        [
+          "En route"
+        ]
+      ],
+      "text": "Votre prochain emploi en Suisse commence ici."
+    }
+  },
+  "art": {
+    "example": "Exemple",
+    "name": "Alex Exemple",
+    "role": "Comptable",
+    "fields": [
+      [
+        "Nom",
+        "Alex Exemple"
+      ],
+      [
+        "Poste",
+        "Comptable"
+      ],
+      [
+        "Ville",
+        "Lausanne"
+      ],
+      [
+        "Langues",
+        "Français, espagnol"
+      ],
+      [
+        "Expérience",
+        "Six ans"
+      ],
+      [
+        "Recherche",
+        "Temps plein"
+      ]
+    ],
+    "experience": "Expérience",
+    "skills": "Compétences",
+    "jobs": [
+      "Auditeur",
+      "Comptable",
+      "Analyste"
+    ],
+    "fit": "Adéquation",
+    "you": "Votre profil",
+    "goal": "Poste visé",
+    "demand": "Demande",
+    "sectors": "Secteurs",
+    "wanted": "Recherchées",
+    "wantedList": [
+      "Langues",
+      "Excel",
+      "Gestion"
+    ]
+  }
+}
