@@ -44,6 +44,8 @@ export function portfolioMatrix(spec: PortfolioSpec, s: number, out: Pose, resul
   slot.fromArray(spec.posicion);
   slot.z += liftAt(s);
   position.lerpVectors(slot, target.fromArray(out.position), move);
+  // Primero se aleja y después baja: así no roza el borde del maletín.
+  position.z = slot.z + (target.z - slot.z) * turn;
   rotation.slerpQuaternions(UPRIGHT, out.rotation, turn);
   if (spec.giroZ) rotation.multiply(spin.setFromAxisAngle(Z, degToRad(spec.giroZ) * (1 - turn)));
   return result.compose(position, rotation, one);

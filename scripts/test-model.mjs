@@ -18,8 +18,10 @@ const load = async (file) => (await runnerImport(path.join(ROOT, file), { root: 
 
 globalThis.self ??= globalThis;
 const { Rig } = await load('src/scene/rig.ts');
-const { Joints, flapId, outId } = await load('src/scene/joints.ts');
-const { PREVIEW_POSE } = await load('src/scene/path.ts');
+const { Joints, contentId, flapId, outId } = await load('src/scene/joints.ts');
+const { Choreography } = await load('src/scene/choreography.ts');
+const { applyScore, readingX } = await load('src/sections/score.ts');
+const { Playhead } = await load('src/sections/playhead.ts');
 const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
 const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
 const { Manifold, Mesh } = await ManifoldModule().then((m) => (m.setup(), m));
@@ -100,9 +102,11 @@ function overlap(a, b, relative) {
   common.delete();
   return volume;
 }
+let tall = false;
 function collisions(joints) {
-  rig.apply(joints, () => PREVIEW_POSE);
-  rig.root.updateMatrixWorld(true);
+  const scene = new Choreography(rig, joints);
+  scene.tall = tall;
+  scene.place();
   inverseRoot.copy(rig.node('maletin').matrixWorld).invert();
   const placed = [...solids.values()].map((s) => {
     const m = new Matrix4().multiplyMatrices(inverseRoot, rig.node(s.name).matrixWorld);
@@ -174,7 +178,108 @@ report(collisions(new Joints()).length === 0, 'Maletín cerrado: cero cruces');
   report(all.found.length === 0, `Historia completa, ${all.frames} posiciones: ${summary(all)}`);
 }
 
-// 4. Objetivos al azar, como un scroll brusco o saltos con el índice.
+// 4. El recorrido real de la página, a distintas velocidades y en los dos sentidos.
+// `x` cuenta secciones. Una sección por segundo ya es un scroll muy rápido.
+for (const vertical of [false, true]) {
+  tall = vertical;
+  for (const speed of [0.35, 1, 3]) {
+    const joints = new Joints();
+    applyScore(joints, 0);
+    const go = (from, to) => {
+      const length = Math.abs(to - from) / speed + 3;
+      return run(joints, length, (t) => applyScore(joints, from + Math.sign(to - from) * Math.min(Math.abs(to - from), t * speed)));
+    };
+    const there = go(0, 7.5);
+    const closed = joints.get('tapa').value === 0 && Math.abs(joints.get('cierre').value - 90) < 0.1;
+    const back = go(7.5, 0);
+    const all = { found: [...there.found, ...back.found], frames: there.frames + back.frames };
+    report(
+      all.found.length === 0 && closed && joints.get('tapa').value === 0,
+      `Página ${vertical ? 'vertical' : 'horizontal'}, ida y vuelta a ${speed} secciones por segundo, ${all.frames} posiciones: ${summary(all)}`,
+    );
+  }
+}
+tall = false;
+
+// 5. El mismo punto del scroll da la misma pose, se llegue como se llegue.
+{
+  const settle = (joints) => run(joints, 5).found;
+  let worstGap = 0;
+  let where = '';
+  for (let n = 1; n <= 8; n++) {
+    const x = readingX(n);
+    const jump = new Joints();
+    applyScore(jump, x);
+    jump.snap();
+    const forward = new Joints();
+    applyScore(forward, x);
+    settle(forward);
+    const backward = new Joints();
+    applyScore(backward, 7.5);
+    backward.snap();
+    applyScore(backward, x);
+    settle(backward);
+    for (const [id, j] of jump.all)
+      for (const other of [forward, backward]) {
+        const gap = Math.abs(j.value - other.get(id).value) / j.max;
+        if (gap > worstGap) [worstGap, where] = [gap, `${id} en la sección ${n}`];
+      }
+  }
+  report(worstGap < 0.002, `Ir, volver o saltar a cada sección termina igual (diferencia máxima ${(worstGap * 100).toFixed(2)} % ${where})`);
+}
+
+// 6. La página (textos, color y cámara) espera a las piezas, pero nunca se queda atrás.
+{
+  const at = (x) => {
+    const joints = new Joints();
+    applyScore(joints, x);
+    joints.snap();
+    const head = new Playhead(joints);
+    head.x = x;
+    return { joints, head };
+  };
+  let moved = 0;
+  for (let x = 0; x <= 7.5; x += 0.01) {
+    const { joints, head } = at(x);
+    for (let i = 0; i < 3; i++) joints.step(1 / 60), head.step(x, 1 / 60);
+    if (head.x !== x) moved++;
+  }
+  report(moved === 0, 'En reposo, la página muestra justo el punto del scroll');
+
+  let seed = SEED;
+  const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  let slowest = 0;
+  for (let n = 0; n < 300; n++) {
+    const { joints, head } = at(random() * 7.5);
+    const goal = random() * 7.5;
+    applyScore(joints, goal);
+    let t = 0;
+    for (let moving = true; moving && t < 12; t += 1 / 60) {
+      const pieces = joints.step(1 / 60);
+      moving = head.step(goal, 1 / 60) || pieces;
+    }
+    slowest = Math.max(slowest, t);
+  }
+  report(slowest < 6, `Desde cualquier punto llega a cualquier otro (300 viajes, el más largo ${slowest.toFixed(1)} s)`);
+
+  // Con un portfolio fuera, la página no puede estar en la sección de otro.
+  let early = 0;
+  for (const speed of [0.2, 0.45])
+    for (const [from, to] of [[2, 7], [7, 2]]) {
+      const { joints, head } = at(from);
+      const goal = (t) => from + Math.sign(to - from) * Math.min(5, t * speed);
+      for (let t = 0; t < 5 / speed + 3; t += 1 / 60) {
+        applyScore(joints, goal(t));
+        joints.step(1 / 60);
+        head.step(goal(t), 1 / 60);
+        for (const p of spec.portfolios)
+          if (joints.get(outId(p.id)).value > 0.5 && (head.x < p.id + 1.019 || head.x > p.id + 2.021)) early++;
+      }
+    }
+  report(early === 0, `Títulos y colores no se adelantan a los portfolios, ni al avanzar ni al volver (${early} cuadros)`);
+}
+
+// 7. Objetivos al azar, como un scroll brusco o saltos con el índice.
 {
   const joints = new Joints();
   let seed = SEED;
@@ -195,6 +300,7 @@ report(collisions(new Joints()).length === 0, 'Maletín cerrado: cero cruces');
       for (const p of spec.portfolios) {
         joints.setTarget(outId(p.id), p.id === k ? 1 : 0);
         for (const s of p.solapas) joints.setTarget(flapId(p.id, s.id), p.id === k ? 180 : 0);
+        joints.setTarget(contentId(p.id), p.id === k ? 1 : 0);
       }
     } else for (const [id, j] of joints.all) if (random() < 0.4) joints.setTarget(id, random() * j.max);
   });
@@ -202,7 +308,7 @@ report(collisions(new Joints()).length === 0, 'Maletín cerrado: cero cruces');
   console.log(`  piezas que se movieron más de la mitad de su recorrido: ${reached.size} de ${joints.all.size}`);
 }
 
-// 5. Sin bloqueos la misma prueba tiene que encontrar cruces; si no, no estaría midiendo nada.
+// 8. Sin bloqueos la misma prueba tiene que encontrar cruces; si no, no estaría midiendo nada.
 {
   const joints = new Joints();
   joints.gated = false;

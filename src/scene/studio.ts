@@ -7,7 +7,6 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
-  Matrix4,
   Mesh,
   MeshBasicMaterial,
   OneFactor,
@@ -24,6 +23,7 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
+import { LAYER_BACK, LAYER_FRONT } from './backdrop';
 import type { SectionScene } from './sections';
 
 /** Entorno generado en código, como un set de fotografía de producto. */
@@ -133,10 +133,10 @@ class ContactShadow extends Mesh<PlaneGeometry, ShaderMaterial> {
     this.renderOrder = -1;
   }
 
-  begin(y: number, color: string, strength: number, lightDirection: Vector3): void {
+  begin(y: number, color: Color, strength: number, lightDirection: Vector3): void {
     this.position.y = y;
     const u = this.material.uniforms;
-    u.uColor.value.set(color);
+    u.uColor.value.copy(color);
     u.uFuerza.value = strength;
     u.uLuz.value.copy(lightDirection);
     this.used = 0;
@@ -154,12 +154,15 @@ class ContactShadow extends Mesh<PlaneGeometry, ShaderMaterial> {
 export class Studio {
   readonly group = new Group();
   readonly shadow = new ContactShadow();
-  private readonly key = new DirectionalLight('#fff4e8');
+  readonly key = new DirectionalLight('#fff4e8');
   private readonly rim = new DirectionalLight('#fffaf4');
   private readonly rimLeft = new DirectionalLight('#fff1ea');
   private readonly bounce = new HemisphereLight('#ffffff', '#ffffff');
   private readonly box = new Box3();
   private readonly v = new Vector3();
+  private readonly tint = new Color();
+  private readonly shade = new Color();
+  private strength = 0;
 
   constructor(
     renderer: WebGLRenderer,
@@ -174,47 +177,60 @@ export class Studio {
     s.normalBias = 0.006;
     Object.assign(s.camera, { left: -1.7, right: 1.7, top: 1.7, bottom: -1.7, near: 0.5, far: 11 });
     this.group.add(this.key, this.key.target, this.rim, this.rim.target, this.rimLeft, this.rimLeft.target, this.bounce, this.shadow);
+    // Las luces y la sombra del suelo valen para las dos capas de dibujo.
+    for (const light of [this.key, this.rim, this.rimLeft, this.bounce]) {
+      light.layers.enable(LAYER_BACK);
+      light.layers.enable(LAYER_FRONT);
+    }
+    this.shadow.layers.set(LAYER_BACK);
     scene.add(this.group);
   }
 
-  /** Ajusta la luz al fondo de la sección y la centra en lo que se mira. */
-  setMood(section: SectionScene, focus: Vector3): void {
-    const m = section.mood;
+  /** Mezcla la luz de dos secciones y la centra en lo que se mira. */
+  setMood(from: SectionScene, to: SectionScene, t: number, focus: Vector3): void {
+    const a = from.mood;
+    const b = to.mood;
+    const mix = (key: 'key' | 'rim' | 'rimLeft' | 'environment' | 'bounce' | 'shadowStrength') => a[key] + (b[key] - a[key]) * t;
     const aim = (light: DirectionalLight, x: number, y: number, z: number, power: number) => {
       light.position.set(focus.x + x, focus.y + y, focus.z + z);
       light.target.position.copy(focus);
       light.target.updateMatrixWorld();
       light.intensity = power;
     };
-    aim(this.key, -3, 4.2, 3.6, m.key);
-    aim(this.rim, 3.4, 2.6, -4, m.rim);
-    aim(this.rimLeft, -4, 1.6, -3, m.rimLeft);
-    this.scene.environmentIntensity = m.environment;
+    aim(this.key, -3, 4.2, 3.6, mix('key'));
+    aim(this.rim, 3.4, 2.6, -4, mix('rim'));
+    aim(this.rimLeft, -4, 1.6, -3, mix('rimLeft'));
+    this.scene.environmentIntensity = mix('environment');
     // El fondo tiñe lo que mira hacia abajo, como en un ciclorama de color.
-    this.bounce.color.set('#ffffff').lerp(this.bounce.groundColor.set(section.background), 0.35);
-    this.bounce.intensity = m.bounce;
+    this.bounce.groundColor.set(from.background).lerp(this.tint.set(to.background), t);
+    this.bounce.color.set('#ffffff').lerp(this.bounce.groundColor, 0.35);
+    this.bounce.intensity = mix('bounce');
+    this.shade.set(a.shadow).lerp(this.tint.set(b.shadow), t);
+    this.strength = mix('shadowStrength');
   }
 
-  updateShadow(section: SectionScene, caseRoot: Object3D, lidDegrees: number, floating: Object3D[]): void {
-    const { shadow, shadowStrength } = section.mood;
-    const floor = section.case.visible ? caseRoot.position.y : 0;
+  updateShadow(caseRoot: Object3D, lidDegrees: number, floating: Object3D[]): void {
+    const floor = caseRoot.position.y;
     const direction = this.v.copy(this.key.position).sub(this.key.target.position).normalize();
-    this.shadow.begin(floor + 0.001, shadow, shadowStrength, direction);
-    if (section.case.visible) {
-      const a = -caseRoot.rotation.y;
-      const at = (z: number) => new Vector3(0, 0, z).applyMatrix4(new Matrix4().makeRotationY(-a)).add(caseRoot.position);
-      const base = at(0.02);
-      this.shadow.addSlab(base.x, base.z, -a, 0.58, 0.245, 0, lidDegrees > 5 ? 0.88 : 0.9);
-      if (lidDegrees > 45) {
-        const lid = at(-0.52);
-        this.shadow.addSlab(lid.x, lid.z, -a, 0.58, 0.3, 0.95, 0.4);
-      }
+    this.shadow.begin(floor + 0.001, this.shade, this.strength, direction);
+    const a = caseRoot.rotation.y;
+    const at = (z: number) => new Vector3(Math.sin(a) * z, 0, Math.cos(a) * z).add(caseRoot.position);
+    const base = at(0.02);
+    this.shadow.addSlab(base.x, base.z, a, 0.58, 0.245, 0, 0.89);
+    if (lidDegrees > 45) {
+      // La sombra de la tapa aparece mientras se abre, sin saltos.
+      const lid = at(-0.52);
+      const open = Math.min(1, (lidDegrees - 45) / 60);
+      this.shadow.addSlab(lid.x, lid.z, a, 0.58 * open, 0.3 * open, 0.95, 0.4);
     }
     for (const o of floating) {
       this.box.setFromObject(o);
       const c = this.box.getCenter(new Vector3());
       const s = this.box.getSize(new Vector3());
-      this.shadow.addSlab(c.x, c.z, 0, s.x * 0.46, s.z * 0.46, this.box.min.y - floor + s.y * 0.3, s.y * 0.4);
+      const bottom = this.box.min.y - floor + s.y * 0.3;
+      // Dentro del maletín no proyecta sombra propia; crece al salir.
+      const out = Math.min(1, Math.max(0, (o.userData.fuera as number) ?? 1));
+      if (out > 0.01) this.shadow.addSlab(c.x, c.z, 0, s.x * 0.46 * out, s.z * 0.46 * out, bottom, s.y * 0.4);
     }
   }
 }

@@ -79,12 +79,6 @@ export class Rig {
     }
   }
 
-  /** Oculta el maletín y los portfolios guardados. Se usa cuando queda fuera de cuadro. */
-  showCase(visible: boolean, except?: number): void {
-    for (const name of ['cuerpo', 'bisagra', 'cierre_eje']) this.node(name).visible = visible;
-    for (const p of assembly.portfolios) this.node(`portfolio_${p.id}`).visible = visible || p.id === except;
-  }
-
   apply(joints: Joints, poseFor: (portfolio: number) => Pose): void {
     const value = (id: string) => joints.get(id).value;
     // Se fijan los tres ángulos: al leer un giro de 180° del GLB, three.js puede repartirlo entre ejes.

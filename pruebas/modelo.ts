@@ -2,8 +2,7 @@ import { Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { flapId, outId } from '../src/scene/joints';
 import { maskMaterial } from '../src/scene/materials';
-import { progressForLift } from '../src/scene/path';
-import { sections } from '../src/scene/sections';
+import { PREVIEW_POSE, progressForLift } from '../src/scene/path';
 import { assembly } from '../src/scene/spec';
 import { Stage } from '../src/scene/stage';
 
@@ -201,6 +200,8 @@ function tick(now: number): void {
     if (camera.position.distanceTo(cameraGoal.from) < 0.002) cameraGoal.active = false;
   }
   const orbiting = controls.update();
+  stage.rig.apply(joints, () => PREVIEW_POSE);
+  stage.rig.root.updateMatrixWorld(true);
   stage.render();
   document.documentElement.dataset.cuadros = String(++frames);
   readout();
@@ -213,7 +214,7 @@ function tick(now: number): void {
 }
 
 new ResizeObserver(() => {
-  stage.resize(holder.clientWidth, holder.clientHeight);
+  stage.resize(holder.clientWidth, holder.clientHeight, Math.min(devicePixelRatio, 2));
   if (ready) show(current);
 }).observe(holder);
 
@@ -222,7 +223,7 @@ try {
   if (assembly.portfolios.some((p) => p.id === chosen)) selected = chosen;
   buildPortfolio();
   await stage.load('/models/maletin.glb');
-  stage.setSection(sections[0], false);
+  stage.choreography.focus.set(0, 0.55, 0);
   ready = true;
   camera.position.set(-2.6, 2.2, 5.4);
   if (params.has('mascaras')) $<HTMLInputElement>('mascaras').click();

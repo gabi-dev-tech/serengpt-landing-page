@@ -31,6 +31,8 @@ export default defineConfig({
   // Si la landing se publica en una subcarpeta: BASE=/carpeta/ npm run build
   base: process.env.BASE ?? '/',
   plugins: [localizedPages()],
+  // Se piden después del primer pintado: así el servidor de desarrollo no recarga la página al encontrarlos.
+  optimizeDeps: { include: ['gsap', 'gsap/ScrollTrigger', 'three', 'three/addons/loaders/GLTFLoader.js', 'three/addons/libs/meshopt_decoder.module.js'] },
   build: {
     target: 'es2022',
     // three.js va en un archivo aparte que se pide después del primer pintado.

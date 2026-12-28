@@ -94,6 +94,7 @@ a {
   position: fixed;
   inset: 0;
   z-index: 0;
+  height: 100lvh;
   background: var(--fondo);
   transition: background-color 0.35s;
 }
@@ -103,7 +104,9 @@ a {
   inset: 0;
   z-index: 2;
   width: 100%;
-  height: 100%;
+  /* El alto mayor: la barra del navegador móvil no obliga a rehacer el dibujo. */
+  height: 100vh;
+  height: 100lvh;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.3s;
@@ -155,6 +158,111 @@ a {
 
 .js .activa .capa-delante :is(a, p, h1, h2, span) {
   pointer-events: auto;
+}
+
+/* --- Recorrido animado ------------------------------------------------------ */
+
+.ancla {
+  position: absolute;
+  top: 0;
+  left: 0;
+  outline: none;
+}
+
+/* Los textos están fijos: el navegador no debe usarlos para recordar por dónde iba la página. */
+.animado {
+  overflow-anchor: none;
+}
+
+.animado .ancla {
+  top: calc(var(--lectura) * 100%);
+}
+
+.animado .seccion {
+  --largo: 2.2;
+  height: calc(var(--largo) * 100vh);
+  height: calc(var(--largo) * 100svh);
+}
+
+.animado [data-seccion='1'] {
+  --largo: 1;
+}
+
+.animado [data-seccion='2'] {
+  --largo: 1.5;
+}
+
+.animado [data-seccion='8'] {
+  --largo: 2;
+}
+
+/* Con el guion en marcha, los textos entran y salen por sus máscaras. */
+.guion .capa,
+.guion .activa .capa {
+  opacity: 1;
+  transition: none;
+}
+
+.guion :is(.fondo, .logo-simbolo, .logo-texto, .logo-lema, .indice a, .indice a::before) {
+  transition: none;
+}
+
+.mascara {
+  display: inline-block;
+  vertical-align: top;
+  /* Margen para los acentos y las letras que bajan de la línea. */
+  clip-path: inset(-0.2em -0.12em -0.25em -0.12em);
+}
+
+.palabra {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* El color nuevo crece en círculo desde la pestaña que sale. */
+.fondo-nuevo,
+.relevo {
+  visibility: hidden;
+  clip-path: circle(var(--radio, 0px) at var(--cx, 50%) var(--cy, 50%));
+}
+
+.cambiando :is(.fondo-nuevo, .relevo) {
+  visibility: visible;
+}
+
+/* Copia de la cabecera y del índice con los colores que llegan, recortada por el mismo círculo. */
+.relevo {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  height: 100lvh;
+  pointer-events: none;
+}
+
+.relevo .cabecera {
+  position: absolute;
+}
+
+.relevo .pildora {
+  visibility: hidden;
+}
+
+.relevo .indice {
+  z-index: 0;
+}
+
+/* Salto con el índice: un corte limpio en lugar de cruzar toda la historia. */
+.corte :is(.lienzo, .capa) {
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+
+.guion .lienzo {
+  transition: opacity 0.25s;
+}
+
+.corte .fondo {
+  transition: background-color 0.3s;
 }
 
 /* --- Texto ------------------------------------------------------------------ */
@@ -585,6 +693,10 @@ main:focus {
     --ancho: calc(100vw - 2 * var(--margen));
     --alto: 25svh;
     --talla: min(10rem, calc(var(--ancho) / var(--em-alto)), calc(var(--alto) / var(--lineas-alto)));
+  }
+
+  .animado .seccion {
+    --largo: 1.7;
   }
 
   .seccion .bloque,

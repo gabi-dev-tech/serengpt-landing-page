@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { intro, languages, links, site, type Language, type LinkKey } from '../config';
+import { READING } from '../sections/reading';
 import widths from './manrope-700.json';
 
 export type SectionKey = 'home' | 'open' | 'profile' | 'cv' | 'matches' | 'jobFitness' | 'jobMarket' | 'end';
@@ -100,7 +101,9 @@ export function renderPage(root: string, language: Language, base: string): stri
       ? `<div class="capa capa-detras">${heading}</div><div class="capa capa-delante"><div class="bloque">${paragraph}${action}</div>${footer}</div>`
       : `<div class="capa capa-delante"><div class="bloque">${heading}${paragraph}${action}</div>${footer}</div>`;
     const link = s.tool ? ` data-enlace="${href(s.key as LinkKey)}"` : '';
-    return `<section class="seccion${i === 0 ? ' activa' : ''}" id="${s.id}" data-seccion="${i + 1}"${link} style="${style}">${layers}</section>`;
+    // El ancla queda donde se lee la sección, no donde empieza su transición.
+    const anchor = `<span class="ancla" id="${s.id}" tabindex="-1" style="--lectura:${READING[i]}"></span>`;
+    return `<section class="seccion${i === 0 ? ' activa' : ''}" data-id="${s.id}" data-seccion="${i + 1}"${link} style="${style}">${anchor}${layers}</section>`;
   });
 
   const alternates = languages.map((l) => `<link rel="alternate" hreflang="${l}" href="${site}${base}${l}/">`).join('');
@@ -118,7 +121,7 @@ export function renderPage(root: string, language: Language, base: string): stri
     .join('');
 
   // Antes de pintar: decide si toca el video, para que nada parpadee.
-  const early = `(function(d){d.classList.add('js');try{if(${intro.enabled}&&!location.hash&&!localStorage.getItem('serengpt-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('con-intro')}catch(e){}})(document.documentElement)`;
+  const early = `(function(d){d.classList.add('js');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('animado');try{if(${intro.enabled}&&!location.hash&&!localStorage.getItem('serengpt-intro'))d.classList.add('con-intro')}catch(e){}})(document.documentElement)`;
 
   return `<!doctype html>
 <html lang="${language}">
@@ -144,6 +147,7 @@ ${alternates}<link rel="alternate" hreflang="x-default" href="${site}${base}">
 <body data-activa="1">
 <a class="saltar-contenido" href="#contenido">${escape(t.ui.skip)}</a>
 <div class="fondo" aria-hidden="true"></div>
+<div class="fondo fondo-nuevo" aria-hidden="true"></div>
 <canvas class="lienzo" id="lienzo" aria-hidden="true"></canvas>
 <header class="cabecera">
 <a class="cabecera-logo" href="#home" aria-label="${escape(t.ui.home)}">${logo(root)}</a>
