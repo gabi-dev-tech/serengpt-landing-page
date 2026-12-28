@@ -1,0 +1,24 @@
+/* Tokens tomados de marca/globals.scss, con los mismos nombres. Solo los que se usan. */
+@font-face {
+  font-family: Manrope;
+  src: url('/fonts/Manrope-Variable-latin.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --primary-200: #ffcdc8;
+  --primary-300: #ffaba2;
+  --primary-600: #e44230;
+  --primary-700: #be2817;
+  --primary-950: #470e08;
+  --surface: #ffffff;
+  --surface-warm: #f7f6f3;
+  --color-ink: #212739;
+  --muted-foreground: #6b7280;
+  --border: #e5e7eb;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.06);
+}

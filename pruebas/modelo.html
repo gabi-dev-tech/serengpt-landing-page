@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Prueba del modelo | SerenGPT</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./modelo.css" />
+  </head>
+  <body>
+    <main class="escena" id="escena"><canvas id="lienzo" aria-label="Maletín en 3D. Arrastra para girarlo."></canvas></main>
+    <form class="panel" id="panel" autocomplete="off">
+      <h1>Prueba del modelo</h1>
+      <fieldset class="vistas" id="vistas"><legend>Vistas</legend></fieldset>
+      <fieldset id="maletin"><legend>Maletín</legend></fieldset>
+      <fieldset id="portfolio">
+        <legend>Portfolio</legend>
+        <div class="pestanas" id="pestanas"></div>
+        <div id="solapas"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Inspección</legend>
+        <label class="opcion"><input type="checkbox" id="bloqueos" checked /> Bloqueos entre piezas</label>
+        <label class="opcion"><input type="checkbox" id="mascaras" /> Ver costuras, cantos e interior</label>
+      </fieldset>
+      <p class="estado" id="estado" role="status">Cargando el modelo…</p>
+    </form>
+    <script type="module" src="./modelo.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,154 @@
+@import '../src/styles/tokens.css';
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  height: 100svh;
+  background: var(--surface-warm);
+  color: var(--color-ink);
+  font: 500 0.875rem/1.4 Manrope, sans-serif;
+}
+
+.escena {
+  position: relative;
+  min-height: 0;
+}
+
+.escena canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.escena canvas:active {
+  cursor: grabbing;
+}
+
+.panel {
+  overflow-y: auto;
+  padding: 1.5rem;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+}
+
+h1 {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+fieldset {
+  margin-top: 1.5rem;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+button {
+  padding: 0.4rem 0.8rem;
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--color-ink);
+}
+
+button[aria-pressed='true'] {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--surface);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary-700);
+  outline-offset: 2px;
+}
+
+.vistas button {
+  margin: 0 0.25rem 0.4rem 0;
+}
+
+.pestanas {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.pestanas button {
+  flex: 1;
+  padding-inline: 0;
+}
+
+.control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  padding: 0.3rem 0;
+}
+
+.control output {
+  font-variant-numeric: tabular-nums;
+}
+
+.control[data-espera] output::before {
+  content: 'espera · ';
+  color: var(--primary-700);
+}
+
+.control input {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 1.5rem;
+  accent-color: var(--primary-600);
+}
+
+.opcion {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.25rem 0;
+}
+
+.opcion input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--primary-600);
+}
+
+.estado {
+  margin-top: 1.5rem;
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 760px) {
+  body {
+    grid-template: minmax(0, 46svh) minmax(0, 1fr) / 1fr;
+  }
+
+  .panel {
+    padding: 1rem 1.25rem;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  fieldset {
+    margin-top: 1rem;
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "raiz": { "rotacionX": -90, "escala": 0.01 },
+  "piezas": {
+    "cuerpo": { "archivo": "01_cuerpo", "material": "cuero", "padre": "raiz", "rotacionX": 0, "posicion": [0, 0, 0] },
+    "tapa": { "archivo": "02_tapa", "material": "cuero", "padre": "bisagra", "rotacionX": 180, "posicion": [0, 0.2, 87.6] },
+    "manija": { "archivo": "03_manija", "material": "laton", "padre": "bisagra", "rotacionX": -90, "posicion": [0, -6.09, 95.3] },
+    "base_manija_der": { "archivo": "04_base_manija_x2", "material": "laton", "padre": "bisagra", "rotacionX": 0, "posicion": [22, -2.09, 87.6] },
+    "base_manija_izq": { "archivo": "04_base_manija_x2", "material": "laton", "padre": "bisagra", "rotacionX": 0, "posicion": [-22, -2.09, 87.6] },
+    "cierre": { "archivo": "05_cierre_giratorio", "material": "laton", "padre": "cierre", "rotacionX": -90, "posicion": [0, -32.94, 42] }
+  },
+  "bisagra": { "punto": [0, 26.39, 84.2], "abierta": 135 },
+  "cierre": { "bloqueado": 90 },
+  "portfolios": [
+    {
+      "id": 1,
+      "archivo": "06_portfolio1_diptico",
+      "color": "#f7f6f3",
+      "posicion": [0, -20.99, 43.35],
+      "giroZ": 0,
+      "centro": [48.81, 0, 2.5],
+      "solapas": [{ "id": "tapa", "lado": "-x", "eje": "y", "punto": [0, 0, 2.5], "plegado": 180, "orden": 1 }]
+    },
+    {
+      "id": 2,
+      "archivo": "07_portfolio2_sobre",
+      "color": "#e44230",
+      "posicion": [0, -12.09, 43.25],
+      "giroZ": 0,
+      "centro": [0, 11.35, 3.6],
+      "esperaSegunda": 60,
+      "solapas": [
+        { "id": "superior", "lado": "+y", "eje": "x", "punto": [0, 39.11, 3.6], "plegado": 180, "orden": 1 },
+        { "id": "inferior", "lado": "-y", "eje": "x", "punto": [0, -26.3, 2.5], "plegado": -180, "orden": 2 }
+      ]
+    },
+    {
+      "id": 3,
+      "archivo": "08_portfolio3_triptico",
+      "color": "#fc7b6d",
+      "posicion": [0, -2.09, 43.2],
+      "giroZ": 180,
+      "centro": [0, -9.86, 3.6],
+      "esperaSegunda": 70,
+      "solapas": [
+        { "id": "superior", "lado": "+y", "eje": "x", "punto": [0, 26.65, 3.6], "plegado": 180, "orden": 1 },
+        { "id": "inferior", "lado": "-y", "eje": "x", "punto": [0, -40.75, 2.5], "plegado": -180, "orden": 2 }
+      ]
+    },
+    {
+      "id": 4,
+      "archivo": "09_portfolio4_cuatro_solapas",
+      "color": "#212739",
+      "posicion": [0, 7.91, 43.2],
+      "giroZ": 0,
+      "centro": [0, 3.21, 3.6],
+      "esperaSegunda": 80,
+      "solapas": [
+        { "id": "superior", "lado": "+y", "eje": "x", "punto": [0, 33.3, 3.6], "plegado": 180, "orden": 1 },
+        { "id": "inferior", "lado": "-y", "eje": "x", "punto": [0, -33.3, 3.6], "plegado": -180, "orden": 1 },
+        { "id": "izquierda", "lado": "-x", "eje": "y", "punto": [-49.11, 0, 2.5], "plegado": 180, "orden": 2 },
+        { "id": "derecha", "lado": "+x", "eje": "y", "punto": [49.11, 0, 2.5], "plegado": -180, "orden": 2 }
+      ]
+    },
+    {
+      "id": 5,
+      "archivo": "10_portfolio5_doble_puerta",
+      "color": "#ffcdc8",
+      "posicion": [0, 16.81, 43.35],
+      "giroZ": 0,
+      "centro": [0, 0, 2.5],
+      "solapas": [
+        { "id": "izquierda", "lado": "-x", "eje": "y", "punto": [-49.11, 0, 2.5], "plegado": 180, "orden": 1 },
+        { "id": "derecha", "lado": "+x", "eje": "y", "punto": [49.11, 0, 2.5], "plegado": -180, "orden": 1 }
+      ]
+    }
+  ]
+}

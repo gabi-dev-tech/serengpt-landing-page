@@ -1,0 +1,489 @@
+@use './scrollbar' as *;
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  @include thin-scrollbar;
+}
+
+:root {
+  /* === App header === */
+  /* Height reserved for AppHeader above the page scroller. The Navbar pill is
+     position: fixed (top 24px, 80px tall), so this must stay above ~104px. */
+  --app-header-h: 7rem;
+
+  /* === Cinnabar Brand Scale === */
+  --primary-50: #fef3f2;
+  --primary-100: #ffe4e1;
+  --primary-200: #ffcdc8;
+  --primary-300: #ffaba2;
+  --primary-400: #fc7b6d;
+  --primary-500: #f5503e;
+  --primary-600: #e44230;
+  --primary-700: #be2817;
+  --primary-800: #9d2417;
+  --primary-900: #82241a;
+  --primary-950: #470e08;
+
+  --primary: var(--primary-600);
+  --primary-foreground: #fafafa;
+  --primary-light: var(--primary-400);
+  --primary-light-2: var(--primary-200);
+  --primary-extralight: var(--primary-50);
+  --primary-hover: var(--primary-700);
+  --primary-hover2: var(--primary-300);
+
+  /* === Core Surfaces === */
+  --background: #ffffff;
+  --foreground: #1f2937;
+  --card: #ffffff;
+  --card-foreground: #1f2937;
+  --popover: #ffffff;
+  --popover-foreground: #1f2937;
+  --surface: #ffffff;
+  --surface-hover: #f9fafb;
+  --surface-alt: #fafafa;
+  --surface-warm: #f7f6f3;
+  --surface-rose: var(--primary-50);
+  --surface-page: #ffffff;
+  --tertiary: #ffffff;
+  --bg: #ffffff;
+  --bg-light: #ffffff;
+  --bg-dark: #cdc8c1;
+  --section-background: #f7f6f3;
+
+  /* === Secondary / Accent === */
+  --secondary: #f7f6f5;
+  --secondary-foreground: #3f3f42;
+  --secondary2: var(--color-ink);
+  --alternate: var(--color-ink-soft);
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+  --accent: var(--primary-50);
+  --accent-foreground: var(--primary-700);
+
+  /* === Destructive === */
+  --destructive: var(--danger);
+  --destructive-foreground: var(--danger-foreground);
+
+  /* === Borders / Inputs === */
+  --border: #e5e7eb;
+  --input: 220 13% 91%;
+  --input-background: #f3f3f5;
+  --ring: #374151;
+  --divider: #e5e7eb;
+
+  /* === Text === */
+  --text: #000000;
+  --text-muted: #6b7280;
+  --title-foreground: #151720;
+  --color-ink: #212739;
+  --color-ink-soft: #404040;
+  --color-text: #262626;
+  --color-muted: #737373;
+  --color-muted-2: #a3a3a3;
+
+  /* === Semantic === */
+  --success: #16a34a;
+  --success-soft: #22c55e;
+  --success-background: #f0fdf4;
+  --success-border: #bbf7d0;
+  --warning: #e8b339;
+  --danger: #b91c1c;
+  --danger-foreground: #ffffff;
+  --effort-low: #16a34a;
+  --effort-medium: #d99a1c;
+  --effort-high: #dd6b20;
+  --effort-very-high: #b91c1c;
+  --green: var(--success);
+  --green-light: var(--success-background);
+  --red: var(--primary-700);
+  --red-light: var(--primary-500);
+
+  /* === Grayscale (legacy aliases) === */
+  --black: #000000;
+  --black-light: #2f3548;
+  --default: #666666;
+  --gray: #efefef;
+  --gray1: #999999;
+  --gray2: #434343;
+  --gray3: #404040;
+  --gray4: #82888c;
+  --gray5: #d9d9d9;
+  --gray6: #cecece;
+  --gray7: #b4b4b4;
+  --gray8: #f0f0f0;
+  --gray9: #4c5163;
+  --link: #ffffff;
+
+  /* === Charts (pastel cinnabar family) === */
+  --chart-1: #e44230;
+  --chart-2: #f08a7a;
+  --chart-3: #b85a4c;
+  --chart-4: #d4a090;
+  --chart-5: #8f6b5e;
+
+  /* === Sidebar === */
+  --sidebar: #fafafa;
+  --sidebar-background: #fafafa;
+  --sidebar-foreground: #1f2937;
+  --sidebar-primary: var(--color-ink);
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #f9fafb;
+  --sidebar-accent-foreground: #111827;
+  --sidebar-border: #e5e7eb;
+  --sidebar-ring: #374151;
+
+  /* === Utilities === */
+  --radius: 0.5rem;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+  --page-inline: 4rem;
+  --overlay: rgba(0, 0, 0, 0.5);
+  --font-size: 16px;
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.06);
+  /* Paper depth (CV editor sheet, see styles/_paper.scss) */
+  --paper-edge: rgba(16, 24, 40, 0.07);
+  --paper-contact:
+    0 1px 1px rgba(16, 24, 40, 0.06), 0 3px 6px rgba(16, 24, 40, 0.05),
+    0 10px 24px rgba(16, 24, 40, 0.06);
+  --paper-curl: rgba(16, 24, 40, 0.28);
+  --paper-light: rgba(255, 255, 255, 0.07);
+  --paper-shade: rgba(16, 24, 40, 0.03);
+  --paper-canvas-light: rgba(255, 255, 255, 0.8);
+  --shadow-xs: var(--shadow-sm);
+  --switch-background: #cbced4;
+
+  /* === Dashboard aliases === */
+  --color-surface: var(--surface);
+  --color-surface-warm: var(--surface-warm);
+  --color-surface-rose: var(--surface-rose);
+  --color-surface-subtle: var(--surface-alt);
+  --color-border: var(--border);
+  --color-border-strong: #d1d5db;
+  --color-text-strong: var(--color-ink);
+  --color-text-secondary: var(--muted-foreground);
+  --color-text-muted: var(--color-muted-2);
+  --color-text-faint: var(--gray4);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-track: var(--bar-track);
+  --color-red: var(--chart-1);
+  --color-red-soft: var(--primary-extralight);
+  --color-navy: var(--color-ink);
+  --color-green: var(--success);
+  --color-green-text: var(--success);
+  --color-orange: var(--warning);
+  --color-purple: var(--primary-800);
+  --color-purple-soft: var(--primary-50);
+  --color-gray-data: var(--gray5);
+
+  /* === Gradients === */
+  --gradient-header: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 50%, #d1d5db 100%);
+  --gradient-primary: linear-gradient(135deg, var(--primary-600) 0%, var(--primary-700) 100%);
+
+  /* === Component-specific === */
+  --bar-background: var(--primary-600);
+  --bar-track: #f3f4f6;
+
+  /* === Map scale (mismo rojo que el mapa de Regiones): 1 = menos, 5 = más === */
+  --map-scale-1: var(--primary-100);
+  --map-scale-2: var(--primary-300);
+  --map-scale-3: var(--primary-400);
+  --map-scale-4: var(--primary-600);
+  --map-scale-5: var(--primary-700);
+  --map-scale-1-text: var(--color-ink);
+  --map-scale-2-text: var(--color-ink);
+  --map-scale-3-text: var(--color-ink);
+  --map-scale-4-text: #ffffff;
+  --map-scale-5-text: #ffffff;
+  --map-no-data: #f3f1ec;
+  --map-no-data-hatch: rgba(33, 39, 57, 0.22);
+  --map-border: var(--surface);
+  --map-selected: var(--color-ink);
+  --map-highlight: var(--primary);
+  --map-dot: #c4c0b8;
+  --map-neutral: #ebe7df;
+
+  /* === Chat Shadows === */
+  --chat-shadow-soft: rgba(14, 63, 126, 0.04) 0px 0px 0px 1px, rgba(42, 51, 69, 0.04) 0px 1px 1px -0.5px,
+    rgba(42, 51, 70, 0.04) 0px 3px 3px -1.5px, rgba(42, 51, 70, 0.04) 0px 6px 6px -3px,
+    rgba(14, 63, 126, 0.04) 0px 12px 12px -6px, rgba(14, 63, 126, 0.04) 0px 24px 24px -12px;
+  --chat-shadow-strong: rgba(14, 63, 126, 0.06) 0px 0px 0px 1px, rgba(42, 51, 69, 0.06) 0px 1px 1px -0.5px,
+    rgba(42, 51, 70, 0.06) 0px 3px 3px -1.5px, rgba(42, 51, 70, 0.06) 0px 6px 6px -3px,
+    rgba(14, 63, 126, 0.06) 0px 12px 12px -6px, rgba(14, 63, 126, 0.06) 0px 24px 24px -12px;
+  --chat-shadow-orb: rgba(17, 12, 46, 0.15) 0px 48px 100px 0px;
+
+  /* === Orb Colors === */
+  --orb-background: var(--primary-50);
+  --orb-circle-1: var(--primary-600);
+  --orb-circle-2: var(--primary-400);
+  --orb-circle-3: var(--primary-500);
+  --orb-circle-4: var(--primary-200);
+  --orb-circle-5: var(--primary-400);
+
+  /* === Logo === */
+  --logo-image: url('/images/loco-SerenGPT-negativo.png');
+}
+
+[data-theme='dark'] {
+  /* === Cinnabar Brand Scale (dark softs) === */
+  --primary-50: #2d1a18;
+  --primary-100: #3d2a28;
+  --primary-200: #5a3530;
+  --primary-300: #d4a59c;
+  --primary-400: #f5a091;
+  --primary-500: #f5503e;
+  --primary-600: #e44230;
+  --primary-700: #c63828;
+  --primary-800: #9d2417;
+  --primary-900: #82241a;
+  --primary-950: #470e08;
+
+  --primary: var(--primary-600);
+  --primary-foreground: #fafafa;
+  --primary-light: var(--primary-400);
+  --primary-light-2: var(--primary-300);
+  --primary-extralight: var(--primary-100);
+  --primary-hover: var(--primary-700);
+  --primary-hover2: var(--primary-300);
+
+  /* === Core Surfaces === */
+  --background: #0a0a0a;
+  --foreground: #e5e5e5;
+  --card: #1a1a1a;
+  --card-foreground: #e5e5e5;
+  --popover: #1a1a1a;
+  --popover-foreground: #e5e5e5;
+  --surface: #1a1a1a;
+  --surface-hover: #2a2a2a;
+  --surface-alt: #1f1f1f;
+  --surface-warm: #2d2d2d;
+  --surface-rose: var(--primary-50);
+  --surface-page: #242424;
+  --tertiary: #242424;
+  --bg: #242424;
+  --bg-light: #1a1a1a;
+  --bg-dark: #000000;
+  --section-background: #202020;
+
+  /* === Secondary / Accent === */
+  --secondary: #383838;
+  --secondary-foreground: #e6e6e6;
+  --secondary2: var(--color-ink);
+  --alternate: var(--color-ink-soft);
+  --muted: #262626;
+  --muted-foreground: #a0a0a0;
+  --accent: var(--primary-100);
+  --accent-foreground: var(--primary-300);
+
+  /* === Destructive === */
+  --destructive: var(--danger);
+  --destructive-foreground: var(--danger-foreground);
+
+  /* === Borders / Inputs === */
+  --border: #2a2a2a;
+  --input: 0 0% 16.5%;
+  --input-background: #1f1f1f;
+  --ring: #e5e5e5;
+  --divider: #2a2a2a;
+
+  /* === Text === */
+  --text: #e5e5e5;
+  --text-muted: #a0a0a0;
+  --title-foreground: var(--foreground);
+  --color-ink: #e5e5e5;
+  --color-ink-soft: #b0b0b0;
+  --color-text: #e5e5e5;
+  --color-muted: #999999;
+  --color-muted-2: #666666;
+
+  /* === Semantic === */
+  --success: #22c55e;
+  --success-soft: #16a34a;
+  --success-background: #065f46;
+  --success-border: #047857;
+  --warning: #c89a2e;
+  --danger: #f87171;
+  --danger-foreground: #0a0a0a;
+  --effort-low: #22c55e;
+  --effort-medium: #d9a93a;
+  --effort-high: #f08a4b;
+  --effort-very-high: #f87171;
+  --green: var(--success);
+  --green-light: var(--success-background);
+  --red: var(--primary-500);
+  --red-light: var(--primary-400);
+
+  /* === Grayscale (legacy aliases) === */
+  --black: #e5e5e5;
+  --black-light: #b0b0b0;
+  --default: #999999;
+  --gray: #2a2a2a;
+  --gray1: #666666;
+  --gray2: #bcbcbc;
+  --gray3: #bfbfbf;
+  --gray4: #9da3a7;
+  --gray5: #3a3a3a;
+  --gray6: #454545;
+  --gray7: #5a5a5a;
+  --gray8: #252525;
+  --gray9: #b3b6c2;
+  --link: #1a1a1a;
+
+  /* === Charts (pastel cinnabar family) === */
+  --chart-1: #e44230;
+  --chart-2: #f5a091;
+  --chart-3: #fc7b6d;
+  --chart-4: #e8b89a;
+  --chart-5: #c4a09a;
+
+  /* === Sidebar === */
+  --sidebar: #1a1a1a;
+  --sidebar-background: #1a1a1a;
+  --sidebar-foreground: #e5e5e5;
+  --sidebar-primary: var(--color-ink-soft);
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #2a2a2a;
+  --sidebar-accent-foreground: #e5e5e5;
+  --sidebar-border: #2a2a2a;
+  --sidebar-ring: #e5e5e5;
+
+  /* === Utilities === */
+  --overlay: rgba(0, 0, 0, 0.8);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.7);
+  --paper-edge: rgba(255, 255, 255, 0.08);
+  --paper-contact:
+    0 1px 1px rgba(0, 0, 0, 0.45), 0 3px 6px rgba(0, 0, 0, 0.4), 0 12px 28px rgba(0, 0, 0, 0.45);
+  --paper-curl: rgba(0, 0, 0, 0.7);
+  --paper-light: rgba(255, 255, 255, 0.05);
+  --paper-shade: rgba(0, 0, 0, 0.035);
+  --paper-canvas-light: rgba(255, 255, 255, 0.05);
+  --switch-background: #3a3a3a;
+
+  /* === Dashboard aliases === */
+  --color-surface: var(--surface);
+  --color-surface-warm: var(--surface-warm);
+  --color-surface-rose: var(--surface-rose);
+  --color-border: var(--border);
+  --color-border-strong: #3a3a3a;
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-purple-soft: var(--primary-100);
+
+  /* === Gradients === */
+  --gradient-header: linear-gradient(135deg, #2a2a2a 0%, #1f1f1f 50%, #1a1a1a 100%);
+  --gradient-primary: linear-gradient(135deg, var(--primary-600) 0%, var(--primary-700) 100%);
+
+  /* === Component-specific === */
+  --bar-background: var(--primary-600);
+  --bar-track: #2a2a2a;
+
+  /* === Map scale: en oscuro «más» es más claro (sigue el mapa de Regiones) === */
+  --map-scale-1: var(--primary-100);
+  --map-scale-2: var(--primary-200);
+  --map-scale-3: var(--primary-800);
+  --map-scale-4: var(--primary-600);
+  --map-scale-5: var(--primary-400);
+  --map-scale-1-text: #f5f5f5;
+  --map-scale-2-text: #f5f5f5;
+  --map-scale-3-text: #f5f5f5;
+  --map-scale-4-text: #ffffff;
+  --map-scale-5-text: #1a1a1a;
+  --map-no-data: #262626;
+  --map-no-data-hatch: rgba(255, 255, 255, 0.22);
+  --map-border: var(--surface);
+  --map-selected: #ffffff;
+  --map-highlight: var(--primary);
+  --map-dot: #6b6b6b;
+  --map-neutral: #34322f;
+
+  /* === Chat Shadows === */
+  --chat-shadow-soft: rgba(0, 0, 0, 0.3) 0px 0px 0px 1px, rgba(0, 0, 0, 0.2) 0px 1px 1px -0.5px,
+    rgba(0, 0, 0, 0.2) 0px 3px 3px -1.5px, rgba(0, 0, 0, 0.2) 0px 6px 6px -3px,
+    rgba(0, 0, 0, 0.3) 0px 12px 12px -6px, rgba(0, 0, 0, 0.3) 0px 24px 24px -12px;
+  --chat-shadow-strong: rgba(0, 0, 0, 0.4) 0px 0px 0px 1px, rgba(0, 0, 0, 0.3) 0px 1px 1px -0.5px,
+    rgba(0, 0, 0, 0.3) 0px 3px 3px -1.5px, rgba(0, 0, 0, 0.3) 0px 6px 6px -3px,
+    rgba(0, 0, 0, 0.4) 0px 12px 12px -6px, rgba(0, 0, 0, 0.4) 0px 24px 24px -12px;
+  --chat-shadow-orb: rgba(0, 0, 0, 0.5) 0px 48px 100px 0px;
+
+  /* === Orb Colors === */
+  --orb-background: var(--primary-50);
+  --orb-circle-1: var(--primary-600);
+  --orb-circle-2: var(--primary-700);
+  --orb-circle-3: var(--primary-800);
+  --orb-circle-4: var(--primary-900);
+  --orb-circle-5: var(--primary-500);
+
+  /* === Logo === */
+  --logo-image: url('/images/logo-SerenGPT-new.png');
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  max-width: 100vw;
+  min-height: 100vh;
+  font-family: var(--font-manrope), Manrope, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.w-100 {
+  width: 100%;
+}
+
+.Toastify__toast {
+  --toastify-color-light: var(--card);
+  --toastify-text-color-light: var(--card-foreground);
+  --toastify-color-error: var(--danger);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.Toastify__close-button.Toastify__close-button--light,
+.Toastify__close-button.Toastify__close-button--dark {
+  color: var(--text);
+}
+
+.Toastify__toast--error {
+  --toastify-color-error: var(--danger);
+}
+
+.Toastify__toast-theme--colored.Toastify__toast--error {
+  background: var(--danger);
+  color: var(--danger-foreground);
+}
+
+@media (max-width: 1100px) {
+  :root {
+    --page-inline: 2rem;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --page-inline: 1.25rem;
+  }
+}
+
+/* Same breakpoint as the Navbar mobile layout (Navbar.module.scss): from 901px to 1124px
+   the pill grows to 84px (bottom at 108px), so the header keeps 7rem up to here. */
+@media (max-width: 900px) {
+  :root {
+    --app-header-h: 6rem;
+  }
+}
